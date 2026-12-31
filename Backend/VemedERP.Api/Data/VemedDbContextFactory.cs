@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore.Design;
 
 namespace VemedERP.Api.Data;
 
+// EF design-time tooling always targets the PostgreSQL provider.
 public sealed class VemedDbContextFactory : IDesignTimeDbContextFactory<VemedDbContext>
 {
     public VemedDbContext CreateDbContext(string[] args)
