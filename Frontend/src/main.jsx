@@ -905,6 +905,8 @@ function ModuleWorkspace({session,csrfToken}) {
 }
 
 function App() {
+  const [activeModule, setActiveModule] = useState('dashboard');
+  function openModule(module) { setActiveModule(module); window.dispatchEvent(new CustomEvent('vemed-module-change', { detail: module })); }
   const [session, setSession] = useState(null);
   const [csrfToken, setCsrfToken] = useState('');
   const [checking, setChecking] = useState(true);
@@ -936,31 +938,42 @@ function App() {
   return <main className="shell">
     <header><div className="brand"><img src="https://www.vemedpharmaceuticals.com/images/icon/mean.png" alt="Vemed Pharmaceuticals logo" /><span className="brand-copy"><strong>VEMED</strong><em>PHARMACEUTICALS</em><small>ERP PORTAL</small></span></div><div className="subtitle">GIDC Estate Saykha, Bharuch, Gujarat · Human Resources · Attendance · Payroll</div></header>
     {session ? <>
-      <section className="hero"><p className="eyebrow">SECURE ERP SESSION</p><h1>Welcome, {session.user?.email}</h1>
-        <p>Role: {(session.roles || []).join(', ') || 'No role assigned'}</p>
-        <button type="button" onClick={logout}>Sign out</button>
-      </section>
-      <section className="workspace-nav">
-        <div><p className="eyebrow">WORKSPACE NAVIGATION</p><h2>Vemed ERP modules</h2><p>Select a module to open its workspace.</p></div>
-        <label htmlFor="module-select">Go to module</label>
-        <select id="module-select" defaultValue="dashboard" onChange={event => window.dispatchEvent(new CustomEvent('vemed-module-change',{detail:event.target.value}))}>
-          <option value="dashboard">Dashboard overview</option>
-          {session.roles?.some(role => ['HR','Admin'].includes(role)) && <option value="employees">Employee Master & Import</option>}
-          {session.roles?.some(role => ['HR','Management','Admin'].includes(role)) && <option value="hr">HR Dashboard</option>}
-          {session.roles?.some(role => ['HR','Management','Admin'].includes(role)) && <option value="attendance">Attendance Register</option>}
-          {session.roles?.some(role => ['HR','Admin'].includes(role)) && <option value="shifts">Shift Management</option>}
-          <option value="payroll">Monthly Payroll</option>
-          {session.roles?.includes('Employee') && <option value="leave">My Leave</option>}
-          {session.roles?.some(role => ['HR','Management','Admin'].includes(role)) && <option value="leave-approvals">Leave Approvals</option>}
-          {session.roles?.includes('Employee') && <option value="profile">My Profile & Family</option>}
-          {session.roles?.includes('Employee') && <option value="bank">Bank Details</option>}
-          <option value="documents">Employee Documents</option>
-          <option value="notifications">Notifications</option>
-          {session.roles?.includes('Admin') && <option value="users">User & Role Management</option>}
-          <option value="security">Account Security</option>
-        </select>
-      </section>
-      <ModuleWorkspace session={session} csrfToken={csrfToken} />
+      <div className="app-layout">
+        <aside className="app-sidebar">
+          <div className="sidebar-intro"><span className="sidebar-kicker">WORKSPACE</span><strong>Vemed ERP</strong><small>People & Payroll Suite</small></div>
+          <div className="sidebar-group"><span className="sidebar-label">OVERVIEW</span>
+            <button className={activeModule === 'dashboard' ? 'nav-item active' : 'nav-item'} onClick={() => openModule('dashboard')}><span className="nav-icon">⌂</span>Dashboard</button>
+          </div>
+          <div className="sidebar-group"><span className="sidebar-label">PEOPLE OPERATIONS</span>
+            {session.roles?.some(role => ['HR','Admin'].includes(role)) && <button className={activeModule === 'employees' ? 'nav-item active' : 'nav-item'} onClick={() => openModule('employees')}><span className="nav-icon">♙</span>Employee Master</button>}
+            {session.roles?.some(role => ['HR','Management','Admin'].includes(role)) && <button className={activeModule === 'hr' ? 'nav-item active' : 'nav-item'} onClick={() => openModule('hr')}><span className="nav-icon">▦</span>HR Dashboard</button>}
+            {session.roles?.some(role => ['HR','Management','Admin'].includes(role)) && <button className={activeModule === 'attendance' ? 'nav-item active' : 'nav-item'} onClick={() => openModule('attendance')}><span className="nav-icon">◷</span>Attendance</button>}
+            {session.roles?.some(role => ['HR','Admin'].includes(role)) && <button className={activeModule === 'shifts' ? 'nav-item active' : 'nav-item'} onClick={() => openModule('shifts')}><span className="nav-icon">⇄</span>Shift Management</button>}
+            {session.roles?.includes('Employee') && <button className={activeModule === 'leave' ? 'nav-item active' : 'nav-item'} onClick={() => openModule('leave')}><span className="nav-icon">▤</span>My Leave</button>}
+            {session.roles?.some(role => ['HR','Management','Admin'].includes(role)) && <button className={activeModule === 'leave-approvals' ? 'nav-item active' : 'nav-item'} onClick={() => openModule('leave-approvals')}><span className="nav-icon">✓</span>Leave Approvals</button>}
+          </div>
+          <div className="sidebar-group"><span className="sidebar-label">PAY & SELF SERVICE</span>
+            <button className={activeModule === 'payroll' ? 'nav-item active' : 'nav-item'} onClick={() => openModule('payroll')}><span className="nav-icon">₹</span>Monthly Payroll</button>
+            {session.roles?.includes('Employee') && <button className={activeModule === 'profile' ? 'nav-item active' : 'nav-item'} onClick={() => openModule('profile')}><span className="nav-icon">◎</span>My Profile</button>}
+            {session.roles?.includes('Employee') && <button className={activeModule === 'bank' ? 'nav-item active' : 'nav-item'} onClick={() => openModule('bank')}><span className="nav-icon">▣</span>Bank Details</button>}
+            <button className={activeModule === 'documents' ? 'nav-item active' : 'nav-item'} onClick={() => openModule('documents')}><span className="nav-icon">▧</span>Documents</button>
+            <button className={activeModule === 'notifications' ? 'nav-item active' : 'nav-item'} onClick={() => openModule('notifications')}><span className="nav-icon">♧</span>Notifications</button>
+          </div>
+          <div className="sidebar-group"><span className="sidebar-label">ADMINISTRATION</span>
+            {session.roles?.includes('Admin') && <button className={activeModule === 'users' ? 'nav-item active' : 'nav-item'} onClick={() => openModule('users')}><span className="nav-icon">⚙</span>User Management</button>}
+            <button className={activeModule === 'security' ? 'nav-item active' : 'nav-item'} onClick={() => openModule('security')}><span className="nav-icon">⌑</span>Account Security</button>
+          </div>
+          <div className="sidebar-bottom"><span className="online-dot"></span> Secure company workspace <small>Vemed Pharmaceuticals</small></div>
+        </aside>
+        <section className="workspace-main">
+          <div className="topbar">
+            <div><span className="topbar-overline">VEMED PHARMACEUTICALS</span><strong>{activeModule === 'dashboard' ? 'Business overview' : activeModule.replaceAll('-', ' ').replace(/\b\w/g, c => c.toUpperCase())}</strong></div>
+            <div className="topbar-user"><span className="avatar">{(session.user?.email || 'V').slice(0,1).toUpperCase()}</span><span><strong>{session.user?.email}</strong><small>{(session.roles || []).join(' · ')}</small></span><button type="button" className="signout-button" onClick={logout}>Sign out</button></div>
+          </div>
+          <section className="hero hero-compact"><div><p className="eyebrow">SECURE ERP SESSION</p><h1>Welcome back</h1><p>One workspace for people operations, attendance and monthly payroll.</p></div><span className="hero-mark">V</span></section>
+          <ModuleWorkspace session={session} csrfToken={csrfToken} />
+        </section>
+      </div>
     </> : <><Login onLogin={(data, token) => { setSession(data); setCsrfToken(token); setSessionError(''); }} />
       {sessionError && <p className="message error" role="alert">{sessionError}</p>}<FirstAdminSetup /></>}
     <footer><span>© Vemed Pharmaceuticals · Vemed ERP</span><span>Plot No. C-217/218, GIDC Estate Saykha, Bharuch-392140, Gujarat, India</span><span><a href="mailto:info@vemedpharmaceuticals.com">info@vemedpharmaceuticals.com</a> · +91 99789 99086 · +91 98982 37848</span><span><a href="https://www.vemedpharmaceuticals.com/" target="_blank" rel="noreferrer">Company website</a></span></footer>
