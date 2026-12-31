@@ -18,11 +18,11 @@ Cookie-authenticated POST requests require the `X-CSRF-TOKEN` header using the t
 
 ```powershell
 dotnet tool install --global dotnet-ef --version 8.0.11
-dotnet ef migrations add InitialIdentityAndEmployeeSchema --project Backend/VemedERP.Api --startup-project Backend/VemedERP.Api
+dotnet ef migrations add InitialVemedSchema --project Backend/VemedERP.Api --startup-project Backend/VemedERP.Api
 dotnet ef database update --project Backend/VemedERP.Api --startup-project Backend/VemedERP.Api
 ```
 
-Do not run both an EF-created Employees table and the standalone SQL employee table script against the same database without reconciling the schema. Choose one reviewed migration path. The current DbContext maps Identity and Employees into the `hr` schema.
+Do not run both an EF-created Employees table and the standalone SQL employee table script against the same database without reconciling the schema. Choose one reviewed migration path. The current DbContext maps Identity and all current ERP entities into the `hr` schema. Commit and review the generated `Migrations` files before applying them. The standalone SQL files under `Database/` are reference/incremental scripts for reconciled legacy databases; do not run them after the full EF migration without reviewing duplicates and drift.
 
 ## First Admin bootstrap
 
@@ -63,8 +63,8 @@ Bootstrap refuses to create another account once any Identity user exists. If th
 ## Security notes and remaining work
 
 - This is the initial cookie-authentication foundation, not a completed production identity lifecycle.
-- Password reset, email verification, MFA, Admin/HR user provisioning UI, persisted security audit events and comprehensive auth tests remain pending.
+- Admin user provisioning and persisted API write audit events have initial implementations. Password reset, email verification, MFA, rate limiting, comprehensive auth tests and a hardened recovery process remain pending.
 - Configure HTTPS and secure cookie behavior at deployment; do not use plain HTTP on public networks.
 - The bootstrap endpoint must remain disabled except during the initial trusted setup.
 - Do not expose SQL Server to the internet.
-- The current UI is a login and employee-import foundation, not the complete ERP.
+- The UI now includes employee, attendance, leave, shift, payroll, family, bank, document and dashboard foundations. Several workflows still require full UAT and operational integrations before production.
