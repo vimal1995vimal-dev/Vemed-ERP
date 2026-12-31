@@ -1,4 +1,4 @@
-name: Generate Initial EF Migration
+name: Generate EF Schema Migration
 
 on:
   push:
@@ -7,7 +7,6 @@ on:
       - 'Backend/VemedERP.Api/Models/**'
       - 'Backend/VemedERP.Api/Data/VemedDbContext.cs'
       - 'Backend/VemedERP.Api/Data/VemedDbContextFactory.cs'
-      - '.github/workflows/generate-ef-migration.yml'
   workflow_dispatch:
 
 permissions:
@@ -32,14 +31,15 @@ jobs:
       - name: Install EF CLI
         run: dotnet tool install --global dotnet-ef --version 8.0.11
 
-      - name: Generate initial migration if missing
+      - name: Generate schema migration
         shell: bash
         run: |
-          if [ -d Backend/VemedERP.Api/Migrations ] && find Backend/VemedERP.Api/Migrations -maxdepth 1 -name '*.cs' -print -quit | grep -q .; then
-            echo "A migration already exists; no new initial migration generated."
-            exit 0
+          if [ ! -d Backend/VemedERP.Api/Migrations ] || ! find Backend/VemedERP.Api/Migrations -maxdepth 1 -name '*InitialVemedSchema.cs' -print -quit | grep -q .; then
+            migration_name="InitialVemedSchema"
+          else
+            migration_name="UpdateVemedSchema_${GITHUB_SHA:0:7}"
           fi
-          dotnet ef migrations add InitialVemedSchema \
+          dotnet ef migrations add "$migration_name" \
             --project Backend/VemedERP.Api \
             --startup-project Backend/VemedERP.Api \
             --output-dir Migrations
@@ -53,7 +53,7 @@ jobs:
             echo "No migration changes to commit."
             exit 0
           fi
-          git commit -m "Add initial EF Core schema migration"
+          git commit -m "Add EF schema migration"
           git fetch origin main
           git rebase origin/main
           git push origin HEAD:main
