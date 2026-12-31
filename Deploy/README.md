@@ -4,16 +4,24 @@ This is a zero-cost pilot recipe, not a production high-availability deployment.
 
 ## Prerequisites
 
-- Windows 10/11 PC with supported .NET 8 Hosting Bundle/runtime.
+- Windows 10/11 PC with .NET 8 SDK/runtime.
 - Node.js 22.12+ and npm for the Vite 8 build.
-- SQL Server Express or another supported SQL Server instance on the private network.
+- PostgreSQL 16+ running locally or on a private network.
 - Adequate disk space, Windows updates, endpoint protection and stable power/internet.
 
 ## Database gate
 
-The repository contains committed initial and incremental EF Core migrations under Backend/VemedERP.Api/Migrations. Review them, apply to a backed-up non-production SQL Server database, verify the schema and rehearse restore before pilot data is loaded.
+Vemed ERP uses PostgreSQL 16+ with EF Core 8/Npgsql. The committed initial PostgreSQL migration is under `Backend/VemedERP.Api/Migrations`.
 
-For a new empty database, run dotnet ef database update --project Backend/VemedERP.Api --startup-project Backend/VemedERP.Api. Do not run SQL scripts 001–012 after the full EF migrations. For an existing database, reconcile or baseline the schema deliberately before applying migrations. Identity tables use schema hr. Never expose SQL Server directly to the public internet.
+1. Create a PostgreSQL database and a dedicated least-privilege application login.
+2. Set `ConnectionStrings__VemedDb` in the PowerShell process environment to the private PostgreSQL connection string.
+3. Review the target database and take a backup before applying schema changes.
+4. Run `.DeployApply-PostgreSQL-Migrations.ps1` from repository root.
+5. Verify the `hr` schema, Identity tables, indexes and foreign keys, then rehearse backup/restore.
+
+Do not run `Database/001`–`Database/012` SQL files against PostgreSQL; those are legacy SQL Server scripts and are not the active migration path. Do not apply the old SQL Server EF migration history to PostgreSQL. If a previous SQL Server instance contains real data, plan a separately verified export/import; EF migrations do not convert data between providers.
+
+Never expose PostgreSQL port 5432 directly to the public internet.
 
 ## Build and publish
 
@@ -25,8 +33,9 @@ From repository root in PowerShell:
 
 Configure secrets in the server process environment, not in source control:
 
-- `ConnectionStrings__VemedDb` — private SQL Server connection string.
+- `ConnectionStrings__VemedDb` — private PostgreSQL connection string.
 - `Bootstrap__Token` — long random one-time initial Admin bootstrap token.
+- `BankData__EncryptionKey` — base64-encoded 32-byte AES-256 key; retain a protected backup.
 
 Then run:
 
@@ -42,8 +51,8 @@ Use the documented `POST /api/auth/bootstrap-admin` flow over HTTPS with the one
 
 ## Before inviting employees
 
-- Configure the reviewed DB schema and run backup/restore rehearsal.
-- Use a strong SQL login with only required permissions.
+- Configure the reviewed PostgreSQL schema and run backup/restore rehearsal.
+- Use a dedicated database login with only required permissions.
 - Restrict App_Data and database directories with Windows ACLs.
 - Configure a real HTTPS origin and the correct `Frontend__Origin` if frontend/API are hosted separately.
 - Create Admin, HR and Management accounts; import the actual approved employee workbook.
