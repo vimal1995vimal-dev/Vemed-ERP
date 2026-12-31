@@ -15,7 +15,7 @@ namespace VemedERP.Api.Controllers;
 public sealed class EmployeeDocumentsController(VemedDbContext db, IWebHostEnvironment environment) : ControllerBase
 {
     private const long MaxBytes = 5 * 1024 * 1024;
-    private static readonly HashSet<string> Types = ["Identity", "Address", "Education", "BankProof", "Other"];
+    private static readonly HashSet<string> Types = new(StringComparer.Ordinal) { "Identity", "Address", "Education", "BankProof", "Other" };
 
     private async Task<int?> CurrentEmployeeId(CancellationToken ct)
     {
