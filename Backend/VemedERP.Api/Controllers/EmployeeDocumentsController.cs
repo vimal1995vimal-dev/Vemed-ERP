@@ -111,8 +111,21 @@ public sealed class EmployeeDocumentsController(VemedDbContext db, IWebHostEnvir
         return PhysicalFile(path, item.ContentType, item.OriginalFileName);
     }
 
+
+    [HttpGet("{id:long}/quarantine")]
+    [Authorize(Roles = VemedRoles.HrAdmin)]
+    public async Task<IActionResult> Quarantine(long id, CancellationToken ct)
+    {
+        var item = await db.EmployeeDocuments.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct);
+        if (item is null) return NotFound();
+        if (item.ScanStatus != "PendingScan") return Conflict(new { message = "Only pending documents are available for quarantine scanning." });
+        var path = FindStoredPath(item.StorageKey);
+        if (path is null || !System.IO.File.Exists(path)) return NotFound();
+        return PhysicalFile(path, item.ContentType, item.OriginalFileName);
+    }
+
     [HttpGet("review-queue")]
-    [Authorize(Roles = VemedRoles.HrManagementAdmin)]
+    [Authorize(Roles = VemedRoles.HrAdmin)]
     public async Task<IActionResult> ReviewQueue(CancellationToken ct)
     {
         var items = await db.EmployeeDocuments.AsNoTracking().Where(x => x.ScanStatus == "PendingScan")
@@ -123,7 +136,7 @@ public sealed class EmployeeDocumentsController(VemedDbContext db, IWebHostEnvir
     }
 
     [HttpPut("{id:long}/review")]
-    [Authorize(Roles = VemedRoles.HrManagementAdmin)]
+    [Authorize(Roles = VemedRoles.HrAdmin)]
     public async Task<IActionResult> Review(long id, DocumentReviewRequest request, CancellationToken ct)
     {
         if (request.Status is not ("Clean" or "Rejected"))
