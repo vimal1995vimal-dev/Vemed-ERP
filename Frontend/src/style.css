@@ -95,3 +95,108 @@ body{background:radial-gradient(ellipse at 12% 0%,#e8eef7 0,transparent 38%),lin
 .import-panel input[type=checkbox]{accent-color:#315b8f}
 .metric-grid article strong,a,.company-contact a,footer a{color:#315b8f}
 .status i{background:#8eb6e2}
+
+
+/* Keka-inspired Vemed ERP refresh: polished SaaS layout, original Vemed blue identity */
+:root{
+  --vemed-navy:#18365f;
+  --vemed-blue:#37699c;
+  --vemed-accent:#5b83c4;
+  --vemed-surface:#ffffff;
+  --vemed-border:#e3eaf3;
+  --vemed-text:#1d2d43;
+  --vemed-muted:#718096;
+}
+body{
+  background:
+    radial-gradient(ellipse at 78% 4%,rgba(91,131,196,.12),transparent 32%),
+    radial-gradient(ellipse at 4% 24%,rgba(55,105,156,.08),transparent 28%),
+    #f6f8fc;
+  color:var(--vemed-text);
+}
+.shell{max-width:1320px;padding:26px 34px 64px}
+header{
+  position:relative;z-index:2;background:rgba(255,255,255,.82);
+  border:1px solid rgba(226,234,244,.9);border-radius:16px;
+  padding:14px 20px;margin:0 0 30px;box-shadow:0 5px 24px rgba(26,54,93,.045);
+  backdrop-filter:blur(14px)
+}
+.brand img{width:46px;height:46px}
+.subtitle{font-size:12px;line-height:1.6}
+.hero{
+  min-height:300px;padding:58px 58px;border-radius:28px;
+  background:linear-gradient(112deg,#142f55 0%,#1d4778 55%,#376da7 100%);
+  box-shadow:0 24px 65px rgba(24,54,95,.18);
+}
+.hero:before{
+  content:"";position:absolute;width:430px;height:430px;right:5%;top:-240px;
+  border:1px solid rgba(255,255,255,.17);border-radius:50%;
+  box-shadow:0 0 0 42px rgba(255,255,255,.035),0 0 0 88px rgba(255,255,255,.025);
+}
+.hero:after{width:260px;height:260px;right:-70px;top:auto;bottom:-190px}
+.hero h1{font-size:clamp(34px,4.5vw,52px);line-height:1.12;letter-spacing:-1.8px;max-width:800px}
+.hero p{font-size:15px;line-height:1.75;max-width:720px}
+.hero .eyebrow{display:inline-flex;padding:8px 12px;border:1px solid #ffffff35;border-radius:30px;background:#ffffff12;letter-spacing:1.5px}
+.status{padding:10px 15px;background:#ffffff14}
+.import-panel{
+  border:1px solid var(--vemed-border);border-radius:20px;padding:30px;
+  box-shadow:0 8px 30px rgba(29,55,89,.055);margin:22px 0;
+}
+.import-panel h2{font-size:23px;letter-spacing:-.6px}
+.import-panel p{line-height:1.7}
+.import-panel input,.import-panel select,.import-panel textarea{
+  border-color:#dce5f0;background:#fbfcff;border-radius:11px;min-height:46px
+}
+.import-panel button,.hero button{
+  border-radius:11px;background:linear-gradient(110deg,#18365f,#37699c);
+  box-shadow:0 7px 16px rgba(24,54,95,.16);min-height:45px;padding:13px 19px
+}
+.modules{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:28px 0}
+.modules article{
+  min-height:172px;padding:24px;border-radius:18px;border:1px solid var(--vemed-border);
+  background:#fff;box-shadow:0 7px 24px rgba(29,55,89,.045)
+}
+.modules article:before{
+  content:"";position:absolute;left:0;top:0;width:100%;height:3px;
+  background:linear-gradient(90deg,#18365f,#6e96ca);opacity:.85
+}
+.modules small{width:38px;height:32px;border-radius:9px;background:#edf3fb;color:#315b8f}
+.modules h2{font-size:18px;margin:17px 0 8px}
+.metric-grid{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:15px}
+.metric-grid article{border-radius:15px;background:linear-gradient(150deg,#fff,#f9fbff);padding:20px}
+.metric-grid article strong{font-size:30px;color:#244f80}
+.user-list article,.leave-list article{background:#fff;border-color:#e4ebf4;border-radius:14px}
+.message{border-radius:12px}
+.auth-panel{
+  max-width:620px;margin:54px auto;padding:38px;
+  border-radius:24px;box-shadow:0 18px 55px rgba(24,54,95,.09);
+}
+.auth-panel .eyebrow{display:inline-block;padding:8px 11px;border-radius:30px;background:#edf3fb;color:#315b8f}
+.auth-panel h2{font-size:29px;margin:14px 0 8px}
+.auth-panel form{margin-top:24px;gap:13px}
+.auth-panel button{margin-top:8px}
+.company-contact{background:#f8faff;border:1px solid #e8eef6;border-radius:13px;padding:16px}
+footer{margin-top:38px;padding:24px 4px;gap:12px}
+a{color:#315b8f}
+button{cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
+  outline:3px solid rgba(91,131,196,.28);outline-offset:2px
+}
+@media(max-width:850px){
+  .shell{padding:18px 18px 44px}
+  .hero{padding:42px 32px}
+  .modules{grid-template-columns:repeat(2,minmax(0,1fr))}
+  header{align-items:flex-start}
+}
+@media(max-width:600px){
+  .shell{padding:13px 12px 34px}
+  header{padding:13px;gap:12px}
+  .brand img{width:39px;height:39px}
+  .hero{min-height:0;padding:34px 23px;border-radius:21px}
+  .hero h1{font-size:32px}
+  .import-panel{padding:20px;border-radius:16px}
+  .auth-panel{margin:26px auto;padding:24px}
+  .modules{grid-template-columns:1fr}
+  .modules article{min-height:130px}
+  footer{display:grid;grid-template-columns:1fr}
+}
