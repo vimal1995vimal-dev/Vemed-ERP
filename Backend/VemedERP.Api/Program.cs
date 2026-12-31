@@ -5,6 +5,7 @@ using VemedERP.Api.Models;
 using VemedERP.Api.Security;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddDbContext<VemedDbContext>(options =>
@@ -43,6 +44,7 @@ var app = builder.Build();
 app.UseCors("Frontend");
 app.UseAuthentication();
 app.UseAuthorization();
+app.MapControllers();
 if (app.Environment.IsDevelopment()) { app.UseSwagger(); app.UseSwaggerUI(); }
 
 app.MapGet("/", () => Results.Ok(new { application = "Vemed ERP API", version = "0.2.0", status = "running" }));
