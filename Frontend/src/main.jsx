@@ -662,6 +662,55 @@ function EmployeeFamily({ csrfToken }) {
   </section>;
 }
 
+
+function EmployeeDocuments({ csrfToken, roles }) {
+  const [items,setItems]=useState([]);
+  const [file,setFile]=useState(null);
+  const [documentType,setDocumentType]=useState('Identity');
+  const [queue,setQueue]=useState([]);
+  const [error,setError]=useState('');
+  const [message,setMessage]=useState('');
+  const employee=roles.includes('Employee');
+  const reviewer=roles.some(x=>['HR','Management','Admin'].includes(x));
+  async function load(){
+    const calls=[];
+    if(employee) calls.push(fetch(`${apiBase}/api/self-service/documents`,{credentials:'include'}));
+    if(reviewer) calls.push(fetch(`${apiBase}/api/self-service/documents/review-queue`,{credentials:'include'}));
+    const responses=await Promise.all(calls);
+    let i=0;
+    if(employee){const r=responses[i++];if(!r.ok)throw new Error('Could not load your documents.');setItems(await r.json());}
+    if(reviewer){const r=responses[i];if(!r.ok)throw new Error('Could not load document review queue.');setQueue(await r.json());}
+  }
+  useEffect(()=>{load().catch(e=>setError(e.message));},[]);
+  async function upload(event){
+    event.preventDefault();if(!file)return;setError('');setMessage('');
+    const body=new FormData();body.append('file',file);body.append('documentType',documentType);
+    const r=await fetch(`${apiBase}/api/self-service/documents`,{method:'POST',credentials:'include',headers:{'X-CSRF-TOKEN':csrfToken},body});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){setError(d.message||'Upload failed.');return;}
+    setMessage('Uploaded to quarantine. HR must complete malware scanning before download.');setFile(null);await load();
+  }
+  async function review(item,status){
+    const r=await fetch(`${apiBase}/api/self-service/documents/${item.id}/review`,{method:'PUT',credentials:'include',
+      headers:{'Content-Type':'application/json','X-CSRF-TOKEN':csrfToken},body:JSON.stringify({status})});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){setError(d.message||'Review failed.');return;}
+    setMessage('Document review status updated.');await load();
+  }
+  return <section className="import-panel leave-list"><p className="eyebrow">DOCUMENT VAULT</p><h2>Employee documents</h2>
+    {error&&<p className="message error">{error}</p>}{message&&<p className="message success">{message}</p>}
+    {employee&&<form onSubmit={upload}><label>Document category</label><select value={documentType} onChange={e=>setDocumentType(e.target.value)}>
+      <option>Identity</option><option>Address</option><option>Education</option><option>BankProof</option><option>Other</option></select>
+      <label>PDF / PNG / JPG (max 5 MB)</label><input type="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" onChange={e=>setFile(e.target.files?.[0]||null)} required/>
+      <button type="submit" disabled={!file}>Upload document</button></form>}
+    {employee&&<><h3>My uploads</h3>{items.map(x=><article key={x.id}><strong>{x.documentType} · {x.originalFileName}</strong><p>{x.scanStatus} · {(x.sizeBytes/1024).toFixed(0)} KB</p>
+      {x.scanStatus==='Clean'&&<a href={`${apiBase}/api/self-service/documents/${x.id}/download`}>Download cleared document</a>}</article>)}</>}
+    {reviewer&&<><h3>HR / Management review queue</h3>{queue.map(x=><article key={x.id}><strong>{x.employeeCode} — {x.fullName}</strong><p>{x.documentType} · {x.originalFileName}</p>
+      <small>Perform malware scan using the approved endpoint tool before marking Clean.</small>
+      <div className="leave-actions"><button type="button" onClick={()=>review(x,'Clean')}>Mark Clean</button><button type="button" onClick={()=>review(x,'Rejected')}>Reject</button></div></article>)}</>}
+  </section>;
+}
+
 function App() {
   const [session, setSession] = useState(null);
   const [csrfToken, setCsrfToken] = useState('');
@@ -706,6 +755,7 @@ function App() {
       {session.roles?.some(role => ['HR', 'Management', 'Admin'].includes(role)) && <LeaveApprovals csrfToken={csrfToken} />}
       {session.roles?.includes('Employee') && <EmployeeSelfService csrfToken={csrfToken} />}
       {session.roles?.includes('Employee') && <EmployeeFamily csrfToken={csrfToken} />}
+      {session.roles?.some(role => ['Employee','HR','Management','Admin'].includes(role)) && <EmployeeDocuments csrfToken={csrfToken} roles={session.roles || []} />}
       {session.roles?.includes('Employee') && <AttendanceEmployee />}
       {session.roles?.some(role => ['HR', 'Management', 'Admin'].includes(role)) && <AttendanceAdmin csrfToken={csrfToken} />}
       {session.roles?.some(role => ['HR', 'Admin'].includes(role)) && <ShiftManagement csrfToken={csrfToken} />}
