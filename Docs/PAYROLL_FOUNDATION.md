@@ -24,8 +24,9 @@ Monthly fixed earnings are prorated by the supplied payable days divided by cale
 
 ## Critical limitations before real payroll
 
-- Payroll UI currently applies a common payable-days and statutory-deduction input to every active employee in a generated batch. It is a starter workflow and must be replaced by per-employee, attendance-derived validated inputs before operational use.
-- Attendance-to-payable-days integration is not yet implemented.
+- Payroll UI accepts payable days and PF/ESI/PT/TDS amounts per employee; these are manual inputs and are not automatically derived from attendance.
+- `GET /api/payroll/{year}/{month}/attendance-summary` provides an advisory employee-wise attendance summary and approved leave-day breakdown (Annual, Sick, Unpaid, Other). It does not decide paid/unpaid treatment or calculate payable days.
+- Draft generation requires HR to explicitly confirm that attendance, missing days and approved leave were reviewed for the payroll month. This is a review acknowledgement, not an automated correctness guarantee.
 - PF/ESI/PT/TDS eligibility, wage ceilings, exemptions, state-specific rules, rounding and effective dates are not automatically calculated.
 - No bank disbursement, UTR reconciliation, payslip PDF, payroll reversal, maker-checker separation or immutable audit trail is implemented.
 - Salary structure amendment requires closing the previous effective period; automated amendment/version workflow is pending.
