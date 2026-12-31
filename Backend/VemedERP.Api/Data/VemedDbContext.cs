@@ -23,6 +23,7 @@ public sealed class VemedDbContext(DbContextOptions<VemedDbContext> options)
             entity.Property(x => x.FullName).HasMaxLength(160).IsRequired();
             entity.Property(x => x.Department).HasMaxLength(100);
             entity.Property(x => x.Designation).HasMaxLength(100);
+            entity.Property(x => x.EmploymentType).HasMaxLength(30);
             entity.Property(x => x.Email).HasMaxLength(254);
             entity.Property(x => x.Phone).HasMaxLength(30);
         });
