@@ -95,6 +95,18 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
 });
 
 var app = builder.Build();
+
+// Apply EF Core migrations before accepting requests. The production database
+// was missing the hr schema, so Identity/login queries otherwise fail at runtime.
+await using (var migrationScope = app.Services.CreateAsyncScope())
+{
+    var db = migrationScope.ServiceProvider.GetRequiredService<VemedDbContext>();
+    var logger = migrationScope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+    logger.LogInformation("Applying pending Vemed ERP PostgreSQL migrations...");
+    await db.Database.MigrateAsync();
+    logger.LogInformation("Vemed ERP PostgreSQL migrations are up to date.");
+}
+
 app.UseForwardedHeaders();
 if (!app.Environment.IsDevelopment()) app.UseHsts();
 app.UseHttpsRedirection();
