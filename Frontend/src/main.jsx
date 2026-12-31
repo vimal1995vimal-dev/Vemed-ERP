@@ -88,6 +88,98 @@ function EmployeeImport({ csrfToken }) {
   </section>;
 }
 
+
+function AdminUsers({ csrfToken }) {
+  const [items, setItems] = useState([]);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [role, setRole] = useState('Employee');
+  const [employeeCode, setEmployeeCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+
+  async function load() {
+    const response = await fetch(`${apiBase}/api/admin/users`, { credentials: 'include' });
+    if (!response.ok) throw new Error('Could not load users. Admin access is required.');
+    setItems(await response.json());
+  }
+  useEffect(() => { load().catch(e => setError(e.message)); }, []);
+
+  async function create(event) {
+    event.preventDefault(); setBusy(true); setError(''); setMessage('');
+    try {
+      const response = await fetch(`${apiBase}/api/admin/users`, {
+        method: 'POST', credentials: 'include',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
+        body: JSON.stringify({ email, password, role, employeeCode: role === 'Employee' ? employeeCode : null })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.message || data.errors?.join(', ') || 'User creation failed.');
+      setMessage('User account created. Share the temporary password securely.');
+      setEmail(''); setPassword(''); setEmployeeCode('');
+      await load();
+    } catch (e) { setError(e.message); }
+    finally { setBusy(false); }
+  }
+
+  async function setUserStatus(user, isActive) {
+    setError(''); setMessage('');
+    try {
+      const response = await fetch(`${apiBase}/api/admin/users/${user.id}/status`, {
+        method: 'PUT', credentials: 'include',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
+        body: JSON.stringify({ isActive })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.message || 'Status update failed.');
+      await load(); setMessage(`Account ${isActive ? 'activated' : 'deactivated'}.`);
+    } catch (e) { setError(e.message); }
+  }
+
+  async function changeRole(user, nextRole) {
+    setError(''); setMessage('');
+    try {
+      const response = await fetch(`${apiBase}/api/admin/users/${user.id}/role`, {
+        method: 'PUT', credentials: 'include',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
+        body: JSON.stringify({ role: nextRole })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.message || 'Role update failed.');
+      await load(); setMessage('User role updated.');
+    } catch (e) { setError(e.message); }
+  }
+
+  return <section className="import-panel">
+    <p className="eyebrow">ADMINISTRATION</p><h2>User management</h2>
+    <form onSubmit={create}>
+      <label htmlFor="new-user-email">Email</label>
+      <input id="new-user-email" type="email" required value={email} onChange={e => setEmail(e.target.value)} />
+      <label htmlFor="new-user-password">Temporary password</label>
+      <input id="new-user-password" type="password" minLength="12" required value={password} onChange={e => setPassword(e.target.value)} />
+      <label htmlFor="new-user-role">Role</label>
+      <select id="new-user-role" value={role} onChange={e => setRole(e.target.value)}>
+        <option>Employee</option><option>HR</option><option>Management</option><option>Admin</option>
+      </select>
+      {role === 'Employee' && <><label htmlFor="new-user-code">Employee Code</label>
+        <input id="new-user-code" required value={employeeCode} onChange={e => setEmployeeCode(e.target.value)} /></>}
+      <button type="submit" disabled={busy}>{busy ? 'Creating…' : 'Create account'}</button>
+    </form>
+    {error && <p className="message error" role="alert">{error}</p>}
+    {message && <p className="message success" role="status">{message}</p>}
+    <h3>Existing accounts</h3>
+    <div className="user-list">{items.map(user => <article key={user.id}>
+      <strong>{user.email}</strong><p>{(user.roles || []).join(', ')} · {user.employee?.employeeCode || 'No employee link'} · {user.isLocked ? 'Inactive' : 'Active'}</p>
+      <label>Change role</label>
+      <select value={user.roles?.[0] || 'Employee'} onChange={e => changeRole(user, e.target.value)}>
+        <option>Employee</option><option>HR</option><option>Management</option><option>Admin</option>
+      </select>
+      <button type="button" onClick={() => setUserStatus(user, user.isLocked)}> {user.isLocked ? 'Activate' : 'Deactivate'} </button>
+    </article>)}</div>
+  </section>;
+}
+
 function App() {
   const [session, setSession] = useState(null);
   const [csrfToken, setCsrfToken] = useState('');
@@ -125,6 +217,7 @@ function App() {
         <button type="button" onClick={logout}>Sign out</button>
       </section>
       {session.roles?.some(role => role === 'HR' || role === 'Admin') && <EmployeeImport csrfToken={csrfToken} />}
+      {session.roles?.includes('Admin') && <AdminUsers csrfToken={csrfToken} />}
       <section className="modules">{[['01','Employee Master','Employee records and self-service'],['02','Attendance','Manual and biometric attendance'],['03','Leave Management','Employee → Manager → HR'],['04','Monthly Payroll','HR review → Management approval'],['05','Reports','Dashboards and payroll reports'],['06','eSSL Integration','Device integration pending exact model and SDK']].map(([n,title,desc]) =>
         <article key={n}><small>{n}</small><h2>{title}</h2><p>{desc}</p></article>)}</section>
     </> : <><Login onLogin={(data, token) => { setSession(data); setCsrfToken(token); setSessionError(''); }} />
