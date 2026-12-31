@@ -748,6 +748,32 @@ function EmployeeBankDetails({ csrfToken }) {
   </section>;
 }
 
+
+function ChangePassword({ csrfToken }) {
+  const [currentPassword,setCurrentPassword]=useState('');
+  const [newPassword,setNewPassword]=useState('');
+  const [confirm,setConfirm]=useState('');
+  const [error,setError]=useState('');
+  const [message,setMessage]=useState('');
+  async function submit(event){
+    event.preventDefault();setError('');setMessage('');
+    if(newPassword!==confirm){setError('New password and confirmation do not match.');return;}
+    const r=await fetch(`${apiBase}/api/auth/change-password`,{method:'POST',credentials:'include',
+      headers:{'Content-Type':'application/json','X-CSRF-TOKEN':csrfToken},
+      body:JSON.stringify({currentPassword,newPassword})});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){setError(d.message||d.errors?.join(', ')||'Password change failed.');return;}
+    setCurrentPassword('');setNewPassword('');setConfirm('');setMessage(d.message||'Password changed.');
+  }
+  return <section className="import-panel"><p className="eyebrow">ACCOUNT SECURITY</p><h2>Change password</h2>
+    <form onSubmit={submit}><label>Current password</label><input type="password" autoComplete="current-password" required value={currentPassword} onChange={e=>setCurrentPassword(e.target.value)}/>
+      <label>New password (12+ characters)</label><input type="password" autoComplete="new-password" minLength="12" required value={newPassword} onChange={e=>setNewPassword(e.target.value)}/>
+      <label>Confirm new password</label><input type="password" autoComplete="new-password" minLength="12" required value={confirm} onChange={e=>setConfirm(e.target.value)}/>
+      <button type="submit">Change password</button></form>
+    {error&&<p className="message error">{error}</p>}{message&&<p className="message success">{message}</p>}
+  </section>;
+}
+
 function App() {
   const [session, setSession] = useState(null);
   const [csrfToken, setCsrfToken] = useState('');
@@ -787,6 +813,7 @@ function App() {
       {session.roles?.some(role => role === 'HR' || role === 'Admin') && <EmployeeImport csrfToken={csrfToken} />}
       {session.roles?.some(role => ['HR','Management','Admin'].includes(role)) && <HrDashboard />}
       {session.roles?.includes('Admin') && <AdminUsers csrfToken={csrfToken} />}
+      <ChangePassword csrfToken={csrfToken} />
       <NotificationInbox csrfToken={csrfToken} />
       {session.roles?.includes('Employee') && <EmployeeLeave csrfToken={csrfToken} />}
       {session.roles?.some(role => ['HR', 'Management', 'Admin'].includes(role)) && <LeaveApprovals csrfToken={csrfToken} />}
