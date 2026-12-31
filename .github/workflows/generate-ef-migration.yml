@@ -39,7 +39,7 @@ jobs:
           if [ ! -d Backend/VemedERP.Api/Migrations ] || ! find Backend/VemedERP.Api/Migrations -maxdepth 1 -name '*InitialVemedSchema.cs' -print -quit | grep -q .; then
             migration_name="InitialVemedSchema"
           else
-            migration_name="UpdateVemedSchema_\${GITHUB_SHA:0:7}"
+            migration_name="UpdateVemedSchema_$(git rev-parse --short HEAD)"
           fi
           dotnet ef migrations add "$migration_name" \
             --project Backend/VemedERP.Api \
