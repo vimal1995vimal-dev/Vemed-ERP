@@ -128,6 +128,26 @@ public sealed class PayrollController(VemedDbContext db) : ControllerBase
             .Select(x => new { x.EmployeeId, x.Status })
             .ToListAsync(ct);
 
+        var approvedLeaves = await db.LeaveRequests.AsNoTracking()
+            .Where(x => employeeIds.Contains(x.EmployeeId) && x.Status == "Approved" &&
+                x.StartDate <= end && x.EndDate >= start)
+            .Select(x => new { x.EmployeeId, x.LeaveType, x.StartDate, x.EndDate })
+            .ToListAsync(ct);
+
+        var leaveSummaries = approvedLeaves.GroupBy(x => x.EmployeeId).ToDictionary(group => group.Key, group =>
+        {
+            int DaysFor(string leaveType) => group.Where(x => x.LeaveType == leaveType)
+                .Sum(x => Math.Max(0, Math.Min(x.EndDate.DayNumber, end.DayNumber) -
+                    Math.Max(x.StartDate.DayNumber, start.DayNumber) + 1));
+            return new
+            {
+                Annual = DaysFor("Annual"),
+                Sick = DaysFor("Sick"),
+                Unpaid = DaysFor("Unpaid"),
+                Other = DaysFor("Other")
+            };
+        });
+
         var summaries = records.GroupBy(x => x.EmployeeId).ToDictionary(group => group.Key, group => new
         {
             Present = group.Count(x => x.Status == "Present"),
@@ -144,6 +164,7 @@ public sealed class PayrollController(VemedDbContext db) : ControllerBase
         var items = employees.Select(employee =>
         {
             var summary = summaries.GetValueOrDefault(employee.Id);
+            var leave = leaveSummaries.GetValueOrDefault(employee.Id);
             var recorded = summary?.RecordedDays ?? 0;
             return new
             {
@@ -155,6 +176,12 @@ public sealed class PayrollController(VemedDbContext db) : ControllerBase
                 Leave = summary?.Leave ?? 0,
                 Holiday = summary?.Holiday ?? 0,
                 WeeklyOff = summary?.WeeklyOff ?? 0,
+                ApprovedAnnualLeaveDays = leave?.Annual ?? 0,
+                ApprovedSickLeaveDays = leave?.Sick ?? 0,
+                ApprovedUnpaidLeaveDays = leave?.Unpaid ?? 0,
+                ApprovedOtherLeaveDays = leave?.Other ?? 0,
+                ApprovedLeaveDays = (leave?.Annual ?? 0) + (leave?.Sick ?? 0) +
+                    (leave?.Unpaid ?? 0) + (leave?.Other ?? 0),
                 RecordedDays = recorded,
                 MissingDays = end.Day - recorded,
                 WorkedDayEquivalent = summary?.WorkedDayEquivalent ?? 0m
