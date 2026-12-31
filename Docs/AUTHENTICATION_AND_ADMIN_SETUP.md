@@ -13,17 +13,15 @@ Cookie-authenticated POST requests require the `X-CSRF-TOKEN` header using the t
 
 ## Database preparation
 
-1. Configure a private SQL Server connection using the environment variable `ConnectionStrings__VemedDb`. Never commit the real value.
-2. Review the EF model and schema before creating the initial migration.
-3. From the repository root, run:
+1. Configure a private SQL Server connection using `ConnectionStrings__VemedDb`. Never commit the real value.
+2. The repository includes committed EF migrations under `Backend/VemedERP.Api/Migrations`.
+3. For a new empty database, apply the committed migrations:
 
 ```powershell
-dotnet tool install --global dotnet-ef --version 8.0.11
-dotnet ef migrations add InitialVemedSchema --project Backend/VemedERP.Api --startup-project Backend/VemedERP.Api
 dotnet ef database update --project Backend/VemedERP.Api --startup-project Backend/VemedERP.Api
 ```
 
-Do not run both an EF-created Employees table and the standalone SQL employee table script against the same database without reconciling the schema. Choose one reviewed migration path. The current DbContext maps Identity and all current ERP entities into the `hr` schema. Commit and review the generated `Migrations` files before applying them. The standalone SQL files under `Database/` are reference/incremental scripts for reconciled legacy databases; do not run them after the full EF migration without reviewing duplicates and drift.
+If EF CLI is not installed, install version 8.0.11. Review the migration SQL and test against a backed-up non-production database first. Do not run standalone SQL files 001–012 after the full EF migrations. For an existing database created from SQL scripts, reconcile/baseline the schema first; do not blindly apply EF migrations.
 
 ## First Admin bootstrap
 
