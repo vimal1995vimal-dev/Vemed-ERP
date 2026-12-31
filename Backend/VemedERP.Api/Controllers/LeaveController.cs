@@ -77,7 +77,7 @@ public sealed class LeaveController(VemedDbContext db, UserManager<IdentityUser>
         };
         db.LeaveRequests.Add(leave);
         var reviewerIds = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var role in new[] { VemedRoles.HR, VemedRoles.Management, VemedRoles.Admin })
+        foreach (var role in new[] { VemedRoles.HR, VemedRoles.Management, VemedRoles.Admin, VemedRoles.SuperAdmin })
             foreach (var reviewer in await users.GetUsersInRoleAsync(role))
                 reviewerIds.Add(reviewer.Id);
         foreach (var reviewerId in reviewerIds)
