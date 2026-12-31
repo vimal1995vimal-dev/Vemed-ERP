@@ -1,0 +1,61 @@
+name: Vemed ERP CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Locate .NET solution or project
+        id: dotnet
+        shell: bash
+        run: |
+          solution="$(find . -maxdepth 5 -name '*.sln' -o -name '*.slnx' | head -n 1)"
+          project="$(find . -maxdepth 6 -name '*.csproj' | head -n 1)"
+          if [ -n "$solution" ]; then
+            echo "target=$solution" >> "$GITHUB_OUTPUT"
+          elif [ -n "$project" ]; then
+            echo "target=$project" >> "$GITHUB_OUTPUT"
+          else
+            echo "No .sln, .slnx, or .csproj found. Upload the integrated backend source first."
+            exit 1
+          fi
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restore .NET
+        run: dotnet restore "${{ steps.dotnet.outputs.target }}"
+
+      - name: Build .NET
+        run: dotnet build "${{ steps.dotnet.outputs.target }}" --configuration Release --no-restore
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Build React frontend when present
+        shell: bash
+        run: |
+          package="$(find . -maxdepth 6 -name package.json -not -path '*/node_modules/*' | head -n 1)"
+          if [ -n "$package" ]; then
+            dir="$(dirname "$package")"
+            cd "$dir"
+            if [ -f package-lock.json ]; then
+              npm ci
+            else
+              npm install
+            fi
+            npm run build
+          else
+            echo "No React package.json found; backend build completed."
+          fi
