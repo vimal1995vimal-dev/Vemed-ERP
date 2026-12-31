@@ -476,6 +476,105 @@ function ShiftManagement({ csrfToken }) {
   </section>;
 }
 
+
+function PayrollWorkspace({ csrfToken, roles }) {
+  const [employees, setEmployees] = useState([]);
+  const [entries, setEntries] = useState([]);
+  const [payslips, setPayslips] = useState([]);
+  const [year, setYear] = useState(new Date().getFullYear());
+  const [month, setMonth] = useState(new Date().getMonth()+1);
+  const [employeeId, setEmployeeId] = useState('');
+  const [effectiveFrom, setEffectiveFrom] = useState(new Date().toISOString().slice(0,10));
+  const [basic, setBasic] = useState('0');
+  const [hra, setHra] = useState('0');
+  const [allowances, setAllowances] = useState('0');
+  const [fixedDeductions, setFixedDeductions] = useState('0');
+  const [payableDays, setPayableDays] = useState('30');
+  const [pf, setPf] = useState('0');
+  const [esi, setEsi] = useState('0');
+  const [pt, setPt] = useState('0');
+  const [tds, setTds] = useState('0');
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+  const isEmployee = roles.includes('Employee');
+  const canManage = roles.some(x => ['HR','Admin'].includes(x));
+  const canApprove = roles.some(x => ['Management','Admin'].includes(x));
+  async function load() {
+    if (isEmployee) {
+      const r = await fetch(`${apiBase}/api/payroll/mine`, { credentials: 'include' });
+      const d = await r.json().catch(() => []);
+      if (!r.ok) throw new Error(d.message || 'Could not load payslips.');
+      setPayslips(d);
+    }
+    if (canManage || canApprove) {
+      const [er, pr] = await Promise.all([
+        fetch(`${apiBase}/api/employees`, { credentials: 'include' }),
+        fetch(`${apiBase}/api/payroll/${year}/${month}`, { credentials: 'include' })
+      ]);
+      if (!er.ok || !pr.ok) throw new Error('Could not load payroll register.');
+      const e = await er.json(); setEmployees(e); setEntries(await pr.json());
+      if (!employeeId && e.length) setEmployeeId(String(e[0].id));
+    }
+  }
+  useEffect(() => { load().catch(e => setError(e.message)); }, [year,month]);
+  async function send(url, body, method='POST') {
+    const r=await fetch(`${apiBase}${url}`,{method,credentials:'include',headers:{'Content-Type':'application/json','X-CSRF-TOKEN':csrfToken},body:JSON.stringify(body)});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok) throw new Error(d.message || d.errors?.join(', ') || 'Payroll operation failed.');
+    return d;
+  }
+  async function saveSalary(event) {
+    event.preventDefault();setError('');setMessage('');
+    try { await send('/api/payroll/salary-structures',{employeeId:Number(employeeId),effectiveFrom,effectiveTo:null,basicMonthly:Number(basic),hraMonthly:Number(hra),otherAllowancesMonthly:Number(allowances),otherDeductionsMonthly:Number(fixedDeductions)});
+      setMessage('Salary structure saved.'); }
+    catch(e){setError(e.message);}
+  }
+  async function generate(event) {
+    event.preventDefault();setError('');setMessage('');
+    try {
+      const items=employees.filter(e=>e.isActive).map(e=>({employeeId:e.id,payableDays:Number(payableDays),pfDeduction:Number(pf),esiDeduction:Number(esi),professionalTax:Number(pt),tdsDeduction:Number(tds)}));
+      const d=await send(`/api/payroll/${year}/${month}/generate`,{items});
+      setMessage(`Created ${d.created} draft payroll entries. Please review every amount.`);await load();
+    } catch(e){setError(e.message);}
+  }
+  async function transition(id, action) {
+    setError('');setMessage('');
+    try { await send(`/api/payroll/${id}/${action}`,{},'PUT');setMessage(`Payroll ${action} completed.`);await load(); }
+    catch(e){setError(e.message);}
+  }
+  return <section className="import-panel leave-list"><p className="eyebrow">PAYROLL</p><h2>Monthly payroll</h2>
+    {error && <p className="message error">{error}</p>}{message && <p className="message success">{message}</p>}
+    {isEmployee && <><h3>My finalized payslips</h3>{payslips.map((p,i)=><article key={i}><strong>{p.payrollMonth}/{p.payrollYear} · Net ₹{p.netPay}</strong><p>Gross ₹{p.grossPay} · Deductions ₹{p.totalDeductions} · Payable days {p.payableDays}/{p.calendarDays}</p><small>Basic ₹{p.basicPay} · HRA ₹{p.hraPay} · Allowances ₹{p.otherAllowances}</small></article>)}</>}
+    {canManage && <>
+      <form onSubmit={saveSalary}><h3>Set monthly salary structure</h3>
+        <label>Employee</label><select value={employeeId} onChange={e=>setEmployeeId(e.target.value)}>{employees.map(e=><option key={e.id} value={e.id}>{e.employeeCode} — {e.fullName}</option>)}</select>
+        <label>Effective from</label><input type="date" value={effectiveFrom} onChange={e=>setEffectiveFrom(e.target.value)} required/>
+        <label>Basic monthly</label><input type="number" min="0" step="0.01" value={basic} onChange={e=>setBasic(e.target.value)}/>
+        <label>HRA monthly</label><input type="number" min="0" step="0.01" value={hra} onChange={e=>setHra(e.target.value)}/>
+        <label>Other allowances</label><input type="number" min="0" step="0.01" value={allowances} onChange={e=>setAllowances(e.target.value)}/>
+        <label>Fixed other deductions</label><input type="number" min="0" step="0.01" value={fixedDeductions} onChange={e=>setFixedDeductions(e.target.value)}/>
+        <button type="submit" disabled={!employeeId}>Save salary structure</button>
+      </form>
+      <form onSubmit={generate}><h3>Generate monthly draft</h3>
+        <label>Year</label><input type="number" min="2000" max="2100" value={year} onChange={e=>setYear(Number(e.target.value))}/>
+        <label>Month (1–12)</label><input type="number" min="1" max="12" value={month} onChange={e=>setMonth(Number(e.target.value))}/>
+        <label>Payable days per employee (initial common value)</label><input type="number" min="0" max="31" step="0.5" value={payableDays} onChange={e=>setPayableDays(e.target.value)}/>
+        <label>PF deduction per employee</label><input type="number" min="0" step="0.01" value={pf} onChange={e=>setPf(e.target.value)}/>
+        <label>ESI deduction per employee</label><input type="number" min="0" step="0.01" value={esi} onChange={e=>setEsi(e.target.value)}/>
+        <label>Professional tax per employee</label><input type="number" min="0" step="0.01" value={pt} onChange={e=>setPt(e.target.value)}/>
+        <label>TDS per employee</label><input type="number" min="0" step="0.01" value={tds} onChange={e=>setTds(e.target.value)}/>
+        <button type="submit" disabled={!employees.length}>Generate draft for active employees</button>
+      </form>
+      <small>Generation currently uses one common payable-days and deduction input for all active employees. Review and correct the amounts outside this screen before using payroll. Statutory deductions are manual inputs, not automatic legal calculations.</small>
+    </>}
+    {(canManage || canApprove) && <><h3>Payroll register {month}/{year}</h3>{entries.map(p=><article key={p.id}>
+      <strong>{p.employeeCode} — {p.fullName}</strong><p>Gross ₹{p.grossPay} · Deduction ₹{p.totalDeductions} · Net ₹{p.netPay} · {p.status}</p>
+      {p.status==='Draft' && canApprove && <button type="button" onClick={()=>transition(p.id,'approve')}>Approve</button>}
+      {p.status==='Approved' && roles.includes('Admin') && <button type="button" onClick={()=>transition(p.id,'finalize')}>Finalize</button>}
+    </article>)}</>}
+  </section>;
+}
+
 function App() {
   const [session, setSession] = useState(null);
   const [csrfToken, setCsrfToken] = useState('');
@@ -520,6 +619,7 @@ function App() {
       {session.roles?.includes('Employee') && <AttendanceEmployee />}
       {session.roles?.some(role => ['HR', 'Management', 'Admin'].includes(role)) && <AttendanceAdmin csrfToken={csrfToken} />}
       {session.roles?.some(role => ['HR', 'Admin'].includes(role)) && <ShiftManagement csrfToken={csrfToken} />}
+      {session.roles?.some(role => ['Employee','HR','Management','Admin'].includes(role)) && <PayrollWorkspace csrfToken={csrfToken} roles={session.roles || []} />}
       <section className="modules">{[['01','Employee Master','Employee records and self-service'],['02','Attendance','Manual and biometric attendance'],['03','Leave Management','Employee → Manager → HR'],['04','Monthly Payroll','HR review → Management approval'],['05','Reports','Dashboards and payroll reports'],['06','eSSL Integration','Device integration pending exact model and SDK']].map(([n,title,desc]) =>
         <article key={n}><small>{n}</small><h2>{title}</h2><p>{desc}</p></article>)}</section>
     </> : <><Login onLogin={(data, token) => { setSession(data); setCsrfToken(token); setSessionError(''); }} />
