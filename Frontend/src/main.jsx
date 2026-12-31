@@ -234,6 +234,111 @@ function EmployeeSelfService({ csrfToken }) {
   </section>;
 }
 
+
+function EmployeeLeave({ csrfToken }) {
+  const [leaveType, setLeaveType] = useState('Annual');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+  const [reason, setReason] = useState('');
+  const [items, setItems] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+
+  async function load() {
+    const response = await fetch(`${apiBase}/api/leave/mine`, { credentials: 'include' });
+    const data = await response.json().catch(() => []);
+    if (!response.ok) throw new Error(data.message || 'Could not load leave requests.');
+    setItems(data);
+  }
+  useEffect(() => { load().catch(e => setError(e.message)); }, []);
+
+  async function apply(event) {
+    event.preventDefault(); setBusy(true); setError(''); setMessage('');
+    try {
+      const response = await fetch(`${apiBase}/api/leave`, {
+        method: 'POST', credentials: 'include',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
+        body: JSON.stringify({ leaveType, startDate, endDate, reason })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.message || 'Leave application failed.');
+      setMessage('Leave request submitted for review.');
+      setStartDate(''); setEndDate(''); setReason('');
+      await load();
+    } catch (e) { setError(e.message); }
+    finally { setBusy(false); }
+  }
+
+  return <section className="import-panel">
+    <div><p className="eyebrow">LEAVE MANAGEMENT</p><h2>Apply for leave</h2>
+      <p>Submit a leave request and track its review status.</p>
+    </div>
+    <form onSubmit={apply}>
+      <label htmlFor="leave-type">Leave type</label>
+      <select id="leave-type" value={leaveType} onChange={e => setLeaveType(e.target.value)}>
+        <option>Annual</option><option>Sick</option><option>Unpaid</option><option>Other</option>
+      </select>
+      <label htmlFor="leave-start">Start date</label>
+      <input id="leave-start" type="date" required value={startDate} onChange={e => setStartDate(e.target.value)} />
+      <label htmlFor="leave-end">End date</label>
+      <input id="leave-end" type="date" required min={startDate || undefined} value={endDate} onChange={e => setEndDate(e.target.value)} />
+      <label htmlFor="leave-reason">Reason</label>
+      <textarea id="leave-reason" required maxLength="1000" value={reason} onChange={e => setReason(e.target.value)} />
+      <button type="submit" disabled={busy || !startDate || !endDate}>{busy ? 'Submitting…' : 'Submit leave request'}</button>
+    </form>
+    {error && <p className="message error" role="alert">{error}</p>}
+    {message && <p className="message success" role="status">{message}</p>}
+    <div className="leave-list"><h3>My leave requests</h3>{items.map(item => <article key={item.id}>
+      <strong>{item.leaveType} · {item.status}</strong>
+      <p>{item.startDate} to {item.endDate}</p><p>{item.reason}</p>
+      {item.reviewerComment && <small>Reviewer: {item.reviewerComment}</small>}
+    </article>)}</div>
+  </section>;
+}
+
+function LeaveApprovals({ csrfToken }) {
+  const [items, setItems] = useState([]);
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+  const [busyId, setBusyId] = useState(null);
+  async function load() {
+    const response = await fetch(`${apiBase}/api/leave`, { credentials: 'include' });
+    if (!response.ok) throw new Error('Could not load leave approvals.');
+    setItems(await response.json());
+  }
+  useEffect(() => { load().catch(e => setError(e.message)); }, []);
+
+  async function decide(item, decision) {
+    setBusyId(item.id); setError(''); setMessage('');
+    try {
+      const response = await fetch(`${apiBase}/api/leave/${item.id}/decision`, {
+        method: 'PUT', credentials: 'include',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
+        body: JSON.stringify({ decision, comment: null })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.message || 'Could not update leave request.');
+      await load(); setMessage(`Leave request ${decision.toLowerCase()}.`);
+    } catch (e) { setError(e.message); }
+    finally { setBusyId(null); }
+  }
+  return <section className="import-panel leave-list">
+    <div><p className="eyebrow">HR / MANAGEMENT</p><h2>Leave approvals</h2><p>Review employee leave requests.</p></div>
+    {error && <p className="message error" role="alert">{error}</p>}
+    {message && <p className="message success" role="status">{message}</p>}
+    {items.map(item => <article key={item.id}>
+      <strong>{item.employeeName} ({item.employeeCode}) · {item.leaveType}</strong>
+      <p>{item.startDate} to {item.endDate} · {item.status}</p><p>{item.reason}</p>
+      {item.status === 'Pending' && <div className="leave-actions">
+        <button type="button" disabled={busyId === item.id} onClick={() => decide(item, 'Approved')}>Approve</button>
+        <button type="button" disabled={busyId === item.id} onClick={() => decide(item, 'Rejected')}>Reject</button>
+      </div>}
+      {item.reviewerComment && <small>{item.reviewerComment}</small>}
+    </article>)}
+  </section>;
+}
+
 function App() {
   const [session, setSession] = useState(null);
   const [csrfToken, setCsrfToken] = useState('');
@@ -272,6 +377,8 @@ function App() {
       </section>
       {session.roles?.some(role => role === 'HR' || role === 'Admin') && <EmployeeImport csrfToken={csrfToken} />}
       {session.roles?.includes('Admin') && <AdminUsers csrfToken={csrfToken} />}
+      {session.roles?.includes('Employee') && <EmployeeLeave csrfToken={csrfToken} />}
+      {session.roles?.some(role => ['HR', 'Management', 'Admin'].includes(role)) && <LeaveApprovals csrfToken={csrfToken} />}
       {session.roles?.includes('Employee') && <EmployeeSelfService csrfToken={csrfToken} />}
       <section className="modules">{[['01','Employee Master','Employee records and self-service'],['02','Attendance','Manual and biometric attendance'],['03','Leave Management','Employee → Manager → HR'],['04','Monthly Payroll','HR review → Management approval'],['05','Reports','Dashboards and payroll reports'],['06','eSSL Integration','Device integration pending exact model and SDK']].map(([n,title,desc]) =>
         <article key={n}><small>{n}</small><h2>{title}</h2><p>{desc}</p></article>)}</section>
