@@ -62,6 +62,24 @@ public sealed class AuthController(
         return Ok(new { user = new { user.Id, user.Email, user.UserName }, roles = await users.GetRolesAsync(user) });
     }
 
+
+    [HttpPost("change-password")]
+    [Authorize]
+    public async Task<IActionResult> ChangePassword(ChangePasswordRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.CurrentPassword) || string.IsNullOrWhiteSpace(request.NewPassword))
+            return BadRequest(new { message = "Current and new passwords are required." });
+        if (request.NewPassword.Length < 12)
+            return BadRequest(new { message = "New password must be at least 12 characters." });
+        var user = await users.GetUserAsync(User);
+        if (user is null) return Unauthorized();
+        var result = await users.ChangePasswordAsync(user, request.CurrentPassword, request.NewPassword);
+        if (!result.Succeeded)
+            return BadRequest(new { errors = result.Errors.Select(x => x.Description) });
+        await signIn.RefreshSignInAsync(user);
+        return Ok(new { message = "Password changed successfully." });
+    }
+
     [HttpPost("bootstrap-admin")]
     [AllowAnonymous]
     public async Task<IActionResult> BootstrapAdmin(BootstrapAdminRequest request)
@@ -102,3 +120,4 @@ public sealed class AuthController(
 
 public sealed record LoginRequest(string Email, string Password, bool RememberMe = false);
 public sealed record BootstrapAdminRequest(string Token, string Email, string Password);
+public sealed record ChangePasswordRequest(string CurrentPassword, string NewPassword);
