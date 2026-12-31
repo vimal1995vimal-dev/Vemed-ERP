@@ -1,84 +1,57 @@
 # Vemed ERP Master Integration Audit
 
-Audit date: 2026-12-31
+Audit update: 2026-12-31
 Repository: https://github.com/vimal1995vimal-dev/Vemed-ERP
-Branch reviewed: main
+Branch: main
 
-## Current repository reality
+## Integrated source currently present
 
-The current main branch contains a compact .NET 8 API foundation, Employee entity, SQL bootstrap script, Identity/role service registration, HR/Admin-protected XLSX import controller, React/Vite landing page with an Excel upload panel, documentation and one GitHub Actions workflow.
+The main branch now contains a .NET 8 API, React/Vite frontend, SQL Server EF Core model, Identity authentication, Admin account management, employee self-service, leave, attendance, shifts, payroll foundations, notifications, audit, dashboard, family details, document quarantine and encrypted bank detail foundations. Windows pilot scripts and a PWA shell are present.
 
-The current repository tree does not contain integrated source implementations for the previously described V10–V30 modules. Earlier ZIPs and documentation are not automatically part of this repository. They must be recovered and reviewed before they can be integrated.
+## Module status
 
-## Status matrix
+| Module | Current implementation | Status / remaining gate |
+|---|---|---|
+| Identity and roles | Cookie login/logout, CSRF, bootstrap Admin, role policies | Implemented; password reset, email verification, MFA, rate limiting pending |
+| Admin user management | Create account, role change, activate/deactivate, Employee link | Implemented; needs security/UAT and safer account recovery |
+| Employee Master | CRUD endpoints, XLSX import, employee-user link | Partial; validation/paging, real workbook import and full UI pending |
+| Employee self-service | Own profile/contact, family CRUD | Partial; end-to-end ownership tests and HR workflows needed |
+| Bank details | AES-256-GCM encrypted payload | Implemented; key configuration, backup/restore and key rotation validation required |
+| Employee documents | Private quarantine upload, basic signature check, HR/Admin review gate | Partial; no automated malware scanner, storage encryption and retention controls pending |
+| Leave | Employee request, overlap checks, HR/Management/Admin decisions, notifications | Partial; holiday/working-day accrual rules and multi-stage approvals pending |
+| Attendance | Daily manual register and employee self-view | Partial; punch ingestion, shift-aware processor, regularization and biometric sync pending |
+| Shifts | Shift master and effective-dated employee assignment | Partial; overnight duration, calendar and overtime rules pending |
+| eSSL | No vendor-specific adapter | Blocked: exact model, firmware, official SDK/API and physical machine required |
+| Payroll | Salary structures, draft generation, approval, finalization, finalized payslip data | Foundation only; attendance-derived per-employee payable days, statutory calculations, banking, PDF and reconciliation pending |
+| Notifications | In-app inbox; leave request/decision events | Partial; email/SMS/push delivery pending |
+| Audit | API write event persistence and Admin query | Partial; immutable archive, retention and broader read/security event coverage pending |
+| Dashboard | HR counts for employees, attendance, leave, payroll | Partial; analytics, filters and report exports pending |
+| PWA | Manifest and shell-only cache | Partial; no offline ERP data or push notifications |
+| Deployment | Windows publish/run scripts and loopback pilot design | Not deployed; migration, backup, tunnel, monitoring and UAT pending |
+| Database | Current EF model and SQL reference scripts | Critical pending: generate/review/commit initial EF migration and rehearse restore |
+| Automated tests | Employee profile and attendance ownership tests | Initial coverage only; controller, security, payroll, leave, integration and browser tests pending |
 
-| Area | Current evidence | Status | Next gate |
-|---|---|---|---|
-| Repository foundation | .NET 8 API, React/Vite, CI workflow | Implemented; CI has passed for earlier commits | Re-run CI after current changes |
-| Employee Master | Employee entity and CRUD minimal APIs | Partial | Add validation, paging, tests, audit |
-| Excel import | HR/Admin endpoint and React upload panel | Partial | Import remaining template columns, test real workbook, robust errors |
-| Employment Type | Model, EF mapping and incremental SQL script | Implemented; build pending at audit time | Verify CI and migration |
-| Authentication | Identity services and role policies registered | Incomplete | Login/logout, antiforgery, admin bootstrap, MFA, tests |
-| Employee self-service | No complete integrated routes/screens in current tree | Pending | Employee-to-user linking and ownership checks |
-| Documents/family | Not present in current tree | Pending | Secure storage, review workflow and UI |
-| Attendance | Not present in current tree | Pending | Canonical models, processing rules, APIs and tests |
-| eSSL | No device-specific adapter in current tree | Blocked for live connection | Exact model/firmware/official SDK and physical device test |
-| Shifts/overtime | Not present in current tree | Pending | Policy and approval workflow |
-| Leave | Not present in current tree | Pending | Working-day/holiday rules and manager/HR approval |
-| Payroll/statutory | Not present in current tree | Pending | Effective-dated policy, calculation tests, approval/finalization |
-| Notifications | Not present in current tree | Pending | In-app notifications and delivery integration |
-| Audit/security | Basic role foundation only | Incomplete | Persisted audit, MFA, CSRF, rate limits, secrets review |
-| Dashboards/reports | Landing page only | Pending | Role-aware real-data dashboards |
-| Deployment | CI only; no live host configuration | Pending | Windows publish, SQL, HTTPS tunnel, backup/restore |
-| Automated tests | No test project visible in current tree | Pending | Unit/integration/security test suites |
+## Important data and integration boundaries
 
-## Immediate high-priority findings
+- No actual employee records have been imported. The original `ATTENDANCE REGISTER.xlsx` bytes are not available in the current repository/project files. Import only after the owner supplies the approved workbook.
+- No actual eSSL device is connected. Do not label manual attendance as biometric attendance.
+- Statutory deductions in payroll are manual input amounts; no PF/ESI/PT/TDS legal rate engine is implemented. Do not disburse wages from this foundation without professional validation and reconciliation.
+- Bank details are encrypted with AES-256-GCM only when a valid 32-byte `BankData__EncryptionKey` is configured. Preserve and back up the key securely.
+- Uploaded documents remain in private quarantine. Signature checks are not malware scanning. HR/Admin must scan with approved endpoint protection before marking Clean.
+- SQL schema scripts 001–012 are not a migration runner. Use one reviewed EF migration path or manually reconcile a legacy schema; do not blindly apply both.
 
-1. There is no login/logout API or login UI, so HR-only import cannot yet be used by a normal operator through the supplied frontend.
-2. Identity is configured, but the first Admin bootstrap and role provisioning are not implemented.
-3. The frontend is currently a landing page and import panel, not a complete ERP.
-4. The import template includes Employment Type, Phone, Email and Status; the import endpoint has been extended to read these fields. Verify the latest CI before relying on it.
-5. SQL schema scripts are not yet a complete EF migration strategy. Identity schema and existing database state need a reviewed migration baseline.
-6. The employee GET endpoint returns all employee records to authorized HR/Management/Admin users; add paging/search and response DTOs before larger use.
-7. Employee endpoints and import require a configured SQL Server connection; no production secrets or connection string should be committed.
-8. eSSL live connectivity is blocked until exact machine model/firmware and official vendor integration details are available.
-9. Earlier V10–V30 starter packages have not been proven integrated into the current main branch. Do not represent them as production modules.
+## Go-live blockers
 
-## Required implementation order
+1. Generate, review and commit the initial EF migration; apply to a backed-up non-production SQL database.
+2. Run GitHub Actions to completion and fix all build/test failures.
+3. Supply original employee workbook and validate imported employee count/fields with HR.
+4. Confirm eSSL model/firmware/SDK and complete physical-device integration test.
+5. Complete attendance policy, shift, overtime and leave calendar rules.
+6. Replace common payroll batch inputs with per-employee attendance-derived values; validate statutory rules and payroll totals.
+7. Configure bank encryption key, private file ACLs, malware scanner, retention and restore.
+8. Complete MFA/password recovery, broader authorization tests, rate limiting and operational monitoring.
+9. Rehearse backup/restore, deploy on the Windows pilot PC, test HTTPS tunnel, and complete HR/employee UAT.
 
-### Phase A — Stabilize foundation
-- Confirm latest GitHub Actions status.
-- Make Employee Master schema/migrations consistent.
-- Add request validation, DTOs, paging/search and API tests.
-- Complete login/logout, secure cookie/antiforgery, first-admin bootstrap and role provisioning.
-- Add persisted audit events.
+## Release rule
 
-### Phase B — Employee operations
-- Employee profile and employee-user linking.
-- Bank/salary declaration review.
-- Family and document management with secure storage.
-- Employee self-service UI and access-isolation tests.
-
-### Phase C — Attendance and leave
-- Attendance data model and daily processor.
-- Shift/holiday rules, regularization, overtime approvals.
-- eSSL adapter only after model/SDK confirmation.
-- Leave policy, holiday-aware calculation and manager-to-HR workflow.
-
-### Phase D — Payroll and reporting
-- Salary structure and effective-dated assignment.
-- Attendance/leave integration.
-- Statutory policy configuration with official validation.
-- Payroll review, management approval, immutable finalization and payslips.
-- Reconciliation and role-based dashboards.
-
-### Phase E — Deployment
-- Full test suite and successful GitHub Actions.
-- SQL backup/restore rehearsal.
-- Windows deployment scripts and secrets configuration.
-- HTTPS pilot access via Cloudflare Quick Tunnel.
-- Pilot UAT and written go-live checklist.
-
-## Go-live rule
-
-Do not declare LIVE until every final acceptance criterion has evidence. Until then, report each item as Completed and tested, Implemented but not tested, Pending, or Blocked. The zero-cost Quick Tunnel setup is a pilot and has no availability SLA.
+Do not declare this ERP production-ready or live until all go-live blockers are evidenced as passed. The zero-cost Cloudflare Quick Tunnel is a temporary pilot only, has no SLA, and depends on the PC, power and internet. SQL Server must remain private.
