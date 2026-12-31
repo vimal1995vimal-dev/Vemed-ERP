@@ -208,7 +208,7 @@ function AdminUsers({ csrfToken }) {
       <input id="new-user-password" type="password" minLength="12" required value={password} onChange={e => setPassword(e.target.value)} />
       <label htmlFor="new-user-role">Role</label>
       <select id="new-user-role" value={role} onChange={e => setRole(e.target.value)}>
-        <option>Employee</option><option>HR</option><option>Management</option><option>Admin</option>
+        <option>Employee</option><option>HR</option><option>Management</option><option>Admin</option><option>SuperAdmin</option>
       </select>
       {role === 'Employee' && <><label htmlFor="new-user-code">Employee Code</label>
         <input id="new-user-code" required value={employeeCode} onChange={e => setEmployeeCode(e.target.value)} /></>}
@@ -571,8 +571,8 @@ function PayrollWorkspace({ csrfToken, roles }) {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const isEmployee = roles.includes('Employee');
-  const canManage = roles.some(x => ['HR','Admin'].includes(x));
-  const canApprove = roles.some(x => ['Management','Admin'].includes(x));
+  const canManage = roles.some(x => ['HR','Admin','SuperAdmin'].includes(x));
+  const canApprove = roles.some(x => ['Management','Admin','SuperAdmin'].includes(x));
   async function load() {
     if (isEmployee) {
       const r = await fetch(`${apiBase}/api/payroll/mine`, { credentials: 'include' });
@@ -679,7 +679,7 @@ function PayrollWorkspace({ csrfToken, roles }) {
       <small>Days: {p.payableDays}/{p.calendarDays} · Basic ₹{p.basicPay} · HRA ₹{p.hraPay} · Allowances ₹{p.otherAllowances}</small>
       <small>Other ₹{p.otherDeductions} · PF ₹{p.pfDeduction} · ESI ₹{p.esiDeduction} · PT ₹{p.professionalTax} · TDS ₹{p.tdsDeduction}</small>
       {p.status==='Draft' && canApprove && <button type="button" onClick={()=>transition(p.id,'approve')}>Approve</button>}
-      {p.status==='Approved' && roles.includes('Admin') && <button type="button" onClick={()=>transition(p.id,'finalize')}>Finalize</button>}
+      {p.status==='Approved' && roles.some(x => ['Admin','SuperAdmin'].includes(x)) && <button type="button" onClick={()=>transition(p.id,'finalize')}>Finalize</button>}
     </article>)}</>}
   </section>;
 }
@@ -890,7 +890,7 @@ function ModuleWorkspace({session,csrfToken}) {
   if(active==='dashboard') return <><HrDashboard/><section className="modules">{[['Employee Master','Employee records and import'],['Attendance','Daily register and biometric punches'],['Leave Management','Employee and approval workflow'],['Monthly Payroll','Salary, attendance review and approvals'],['Reports','HR and payroll insights'],['eSSL Integration','Biometric device connection']].map(([title,desc])=><article key={title}><h2>{title}</h2><p>{desc}</p></article>)}</section></>;
   if(active==='employees') return <EmployeeImport csrfToken={csrfToken}/>;
   if(active==='hr') return <HrDashboard/>;
-  if(active==='attendance') return roles.includes('Employee')&&!roles.some(x=>['HR','Management','Admin'].includes(x))?<AttendanceEmployee/>:<AttendanceAdmin csrfToken={csrfToken}/>;
+  if(active==='attendance') return roles.includes('Employee')&&!roles.some(x=>['HR','Management','Admin','SuperAdmin'].includes(x))?<AttendanceEmployee/>:<AttendanceAdmin csrfToken={csrfToken}/>;
   if(active==='shifts') return <ShiftManagement csrfToken={csrfToken}/>;
   if(active==='payroll') return <PayrollWorkspace csrfToken={csrfToken} roles={roles}/>;
   if(active==='leave') return <EmployeeLeave csrfToken={csrfToken}/>;
@@ -960,7 +960,7 @@ function App() {
             <button className={activeModule === 'notifications' ? 'nav-item active' : 'nav-item'} onClick={() => openModule('notifications')}><span className="nav-icon">♧</span>Notifications</button>
           </div>
           <div className="sidebar-group"><span className="sidebar-label">ADMINISTRATION</span>
-            {session.roles?.includes('Admin') && <button className={activeModule === 'users' ? 'nav-item active' : 'nav-item'} onClick={() => openModule('users')}><span className="nav-icon">⚙</span>User Management</button>}
+            {session.roles?.some(x => ['Admin','SuperAdmin'].includes(x)) && <button className={activeModule === 'users' ? 'nav-item active' : 'nav-item'} onClick={() => openModule('users')}><span className="nav-icon">⚙</span>User Management</button>}
             <button className={activeModule === 'security' ? 'nav-item active' : 'nav-item'} onClick={() => openModule('security')}><span className="nav-icon">⌑</span>Account Security</button>
           </div>
           <div className="sidebar-bottom"><span className="online-dot"></span> Secure company workspace <small>Vemed Pharmaceuticals</small></div>
