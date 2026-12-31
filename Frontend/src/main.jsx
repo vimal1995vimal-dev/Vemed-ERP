@@ -485,6 +485,7 @@ function PayrollWorkspace({ csrfToken, roles }) {
   const [employees, setEmployees] = useState([]);
   const [entries, setEntries] = useState([]);
   const [attendanceSummary, setAttendanceSummary] = useState([]);
+  const [attendanceReviewed, setAttendanceReviewed] = useState(false);
   const [payslips, setPayslips] = useState([]);
   const [year, setYear] = useState(new Date().getFullYear());
   const [month, setMonth] = useState(new Date().getMonth()+1);
@@ -533,7 +534,7 @@ function PayrollWorkspace({ csrfToken, roles }) {
       if (!employeeId && e.length) setEmployeeId(String(e[0].id));
     }
   }
-  useEffect(() => { load().catch(e => setError(e.message)); }, [year,month]);
+  useEffect(() => { setAttendanceReviewed(false); load().catch(e => setError(e.message)); }, [year,month]);
   async function send(url, body, method='POST') {
     const r=await fetch(`${apiBase}${url}`,{method,credentials:'include',headers:{'Content-Type':'application/json','X-CSRF-TOKEN':csrfToken},body:JSON.stringify(body)});
     const d=await r.json().catch(()=>({}));
@@ -554,7 +555,7 @@ function PayrollWorkspace({ csrfToken, roles }) {
         return { employeeId:e.id, payableDays:Number(input.payableDays), pfDeduction:Number(input.pf),
           esiDeduction:Number(input.esi), professionalTax:Number(input.pt), tdsDeduction:Number(input.tds) };
       });
-      const d=await send(`/api/payroll/${year}/${month}/generate`,{items});
+      const d=await send(`/api/payroll/${year}/${month}/generate`,{items,attendanceReviewed});
       setMessage(`Created ${d.created} draft payroll entries. Please review every amount.`);await load();
     } catch(e){setError(e.message);}
   }
@@ -589,6 +590,7 @@ function PayrollWorkspace({ csrfToken, roles }) {
         <label>Year</label><input type="number" min="2000" max="2100" value={year} onChange={e=>setYear(Number(e.target.value))}/>
         <label>Month (1–12)</label><input type="number" min="1" max="12" value={month} onChange={e=>setMonth(Number(e.target.value))}/>
         <p>Enter payable days and deductions separately for each employee. Defaults are full calendar-month days and zero deductions.</p>
+        <label className="checkbox-row"><input type="checkbox" checked={attendanceReviewed} onChange={event=>setAttendanceReviewed(event.target.checked)}/> I confirm attendance, missing days and approved leave have been reviewed for this payroll month.</label>
         {employees.filter(e=>e.isActive).map(e => {
           const input = payrollInputs[e.id] || { payableDays: String(new Date(year, month, 0).getDate()), pf:'0', esi:'0', pt:'0', tds:'0' };
           return <article key={e.id} className="payroll-input-row">
@@ -600,7 +602,7 @@ function PayrollWorkspace({ csrfToken, roles }) {
             <label>TDS</label><input aria-label={e.employeeCode + ' TDS'} type="number" min="0" step="0.01" value={input.tds} onChange={event=>updatePayrollInput(e.id,'tds',event.target.value)}/>
           </article>;
         })}
-        <button type="submit" disabled={!employees.some(e=>e.isActive)}>Generate draft for active employees</button>
+        <button type="submit" disabled={!employees.some(e=>e.isActive) || !attendanceReviewed}>Generate draft for active employees</button>
       </form>
       <small>PF, ESI, professional tax and TDS remain manual values. Validate statutory eligibility and rates with your payroll accountant before approval; this screen does not calculate legal deductions automatically.</small>
     </>}
