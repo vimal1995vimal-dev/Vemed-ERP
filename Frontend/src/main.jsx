@@ -618,6 +618,50 @@ function HrDashboard() {
   </section>;
 }
 
+
+function EmployeeFamily({ csrfToken }) {
+  const [items,setItems]=useState([]);
+  const [name,setName]=useState('');
+  const [relationship,setRelationship]=useState('Spouse');
+  const [dob,setDob]=useState('');
+  const [phone,setPhone]=useState('');
+  const [emergency,setEmergency]=useState(false);
+  const [error,setError]=useState('');
+  const [message,setMessage]=useState('');
+  async function load(){
+    const r=await fetch(`${apiBase}/api/self-service/family`,{credentials:'include'});
+    const d=await r.json().catch(()=>[]);
+    if(!r.ok)throw new Error(d.message||'Could not load family details.');
+    setItems(d);
+  }
+  useEffect(()=>{load().catch(e=>setError(e.message));},[]);
+  async function add(event){
+    event.preventDefault();setError('');setMessage('');
+    const r=await fetch(`${apiBase}/api/self-service/family`,{method:'POST',credentials:'include',
+      headers:{'Content-Type':'application/json','X-CSRF-TOKEN':csrfToken},
+      body:JSON.stringify({fullName:name,relationship,dateOfBirth:dob||null,phone,isEmergencyContact:emergency})});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){setError(d.message||'Could not save dependent.');return;}
+    setName('');setPhone('');setDob('');setEmergency(false);setMessage('Family detail saved.');await load();
+  }
+  async function remove(id){
+    const r=await fetch(`${apiBase}/api/self-service/family/${id}`,{method:'DELETE',credentials:'include',headers:{'X-CSRF-TOKEN':csrfToken}});
+    if(!r.ok){setError('Could not remove family detail.');return;}await load();
+  }
+  return <section className="import-panel leave-list"><p className="eyebrow">EMPLOYEE SELF-SERVICE</p><h2>Family details</h2>
+    <form onSubmit={add}><label>Full name</label><input value={name} onChange={e=>setName(e.target.value)} required maxLength="160"/>
+      <label>Relationship</label><select value={relationship} onChange={e=>setRelationship(e.target.value)}>
+        <option>Spouse</option><option>Child</option><option>Parent</option><option>Sibling</option><option>Other</option></select>
+      <label>Date of birth</label><input type="date" value={dob} onChange={e=>setDob(e.target.value)}/>
+      <label>Phone</label><input type="tel" maxLength="30" value={phone} onChange={e=>setPhone(e.target.value)}/>
+      <label><input type="checkbox" checked={emergency} onChange={e=>setEmergency(e.target.checked)}/> Emergency contact</label>
+      <button type="submit">Add family member</button>
+    </form>
+    {error&&<p className="message error">{error}</p>}{message&&<p className="message success">{message}</p>}
+    {items.map(x=><article key={x.id}><strong>{x.fullName} · {x.relationship}</strong><p>{x.dateOfBirth||'DOB not provided'} · {x.phone||'No phone'} · {x.isEmergencyContact?'Emergency contact':''}</p><button type="button" onClick={()=>remove(x.id)}>Remove</button></article>)}
+  </section>;
+}
+
 function App() {
   const [session, setSession] = useState(null);
   const [csrfToken, setCsrfToken] = useState('');
@@ -661,6 +705,7 @@ function App() {
       {session.roles?.includes('Employee') && <EmployeeLeave csrfToken={csrfToken} />}
       {session.roles?.some(role => ['HR', 'Management', 'Admin'].includes(role)) && <LeaveApprovals csrfToken={csrfToken} />}
       {session.roles?.includes('Employee') && <EmployeeSelfService csrfToken={csrfToken} />}
+      {session.roles?.includes('Employee') && <EmployeeFamily csrfToken={csrfToken} />}
       {session.roles?.includes('Employee') && <AttendanceEmployee />}
       {session.roles?.some(role => ['HR', 'Management', 'Admin'].includes(role)) && <AttendanceAdmin csrfToken={csrfToken} />}
       {session.roles?.some(role => ['HR', 'Admin'].includes(role)) && <ShiftManagement csrfToken={csrfToken} />}
