@@ -200,3 +200,43 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   .modules article{min-height:130px}
   footer{display:grid;grid-template-columns:1fr}
 }
+
+
+/* Vemed ERP design phase 2: workspace hierarchy and interaction polish */
+:root{--vemed-ring:rgba(55,105,156,.22)}
+html{scroll-behavior:smooth}
+body{font-feature-settings:"ss01" on,"cv11" on}
+.shell>header{display:flex;align-items:center;justify-content:space-between;gap:22px}
+.shell>header .subtitle{max-width:560px;text-align:right;color:#687b91;font-weight:550}
+.shell>section{animation:vemed-rise .38s ease both}
+@keyframes vemed-rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.import-panel{position:relative;overflow:hidden}
+.import-panel>div:first-child{min-width:0}
+.import-panel h2{color:#1b3555}
+.import-panel h3{color:#244b78;font-size:16px;margin:24px 0 12px}
+.import-panel small{color:#718096;line-height:1.65}
+.import-panel label{font-size:12px;font-weight:750;letter-spacing:.15px;color:#405773}
+.import-panel input,.import-panel select,.import-panel textarea{transition:border-color .18s,box-shadow .18s,background .18s}
+.import-panel input:hover,.import-panel select:hover,.import-panel textarea:hover{border-color:#b9cbe0;background:#fff}
+.import-panel button,.hero button{font-weight:750;letter-spacing:.1px;transition:transform .18s,box-shadow .18s,filter .18s}
+.import-panel button:hover:not(:disabled),.hero button:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.06)}
+.import-panel button:disabled{opacity:.55;cursor:not-allowed;box-shadow:none}
+.user-list,.leave-list{display:grid;gap:12px}
+.user-list article,.leave-list article{padding:17px 19px;box-shadow:0 3px 14px rgba(29,55,89,.035)}
+.user-list article strong,.leave-list article strong{color:#1d3b60}
+.user-list article p,.leave-list article p{color:#687b91;font-size:13px}
+.leave-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+.leave-actions button:nth-child(2){background:linear-gradient(110deg,#8c3e4b,#b45d68)}
+.metric-grid article{border:1px solid #e5ecf5;transition:transform .18s,box-shadow .18s}
+.metric-grid article:hover{transform:translateY(-2px);box-shadow:0 12px 25px rgba(29,55,89,.08)}
+.metric-grid article small{font-weight:700;color:#718096}
+.message{font-size:13px;line-height:1.6}
+.auth-panel{background:rgba(255,255,255,.96)}
+.auth-panel>p:not(.eyebrow){color:#687b91;line-height:1.75}
+.auth-panel form{display:grid}
+.auth-panel input{width:100%}
+footer{border-top:1px solid #e2eaf3;color:#7b899a}
+footer span{max-width:100%}
+.modules article p{line-height:1.6}
+@media(max-width:850px){.shell>header .subtitle{text-align:left}.shell>header{align-items:flex-start;flex-direction:column}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.shell>section{animation:none}*,*:before,*:after{transition:none!important}}
