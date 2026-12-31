@@ -45,6 +45,7 @@ var app = builder.Build();
 app.UseCors("Frontend");
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseMiddleware<VemedERP.Api.Security.AuditMiddleware>();
 app.UseAntiforgery();
 app.MapControllers();
 if (app.Environment.IsDevelopment()) { app.UseSwagger(); app.UseSwaggerUI(); }
