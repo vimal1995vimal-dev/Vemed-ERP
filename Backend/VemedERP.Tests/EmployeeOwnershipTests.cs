@@ -89,7 +89,7 @@ public sealed class EmployeeOwnershipTests
         Assert.Equal(plain, protector.Unprotect(encrypted.CipherText, encrypted.Nonce, encrypted.AuthTag));
         var tampered = Convert.FromBase64String(encrypted.CipherText);
         tampered[0] ^= 0x01;
-        Assert.Throws<System.Security.Cryptography.CryptographicException>(() =>
+        Assert.Throws<System.Security.Cryptography.AuthenticationTagMismatchException>(() =>
             protector.Unprotect(Convert.ToBase64String(tampered), encrypted.Nonce, encrypted.AuthTag));
     }
 }
