@@ -51,6 +51,10 @@ public sealed class EmployeeImportController(VemedDbContext db) : ControllerBase
 
             columns.TryGetValue("department", out var departmentColumn);
             columns.TryGetValue("designation", out var designationColumn);
+            columns.TryGetValue("employmenttype", out var employmentTypeColumn);
+            columns.TryGetValue("phone", out var phoneColumn);
+            columns.TryGetValue("email", out var emailColumn);
+            columns.TryGetValue("status", out var statusColumn);
             var joiningColumn = columns.GetValueOrDefault("dateofjoinig");
             if (joiningColumn == 0) joiningColumn = columns.GetValueOrDefault("dateofjoining");
 
@@ -102,6 +106,14 @@ public sealed class EmployeeImportController(VemedDbContext db) : ControllerBase
 
                 var department = departmentColumn > 0 ? EmptyToNull(row.Cell(departmentColumn).GetFormattedString()) : null;
                 var designation = designationColumn > 0 ? EmptyToNull(row.Cell(designationColumn).GetFormattedString()) : null;
+                var employmentType = employmentTypeColumn > 0 ? EmptyToNull(row.Cell(employmentTypeColumn).GetFormattedString()) : null;
+                var phone = phoneColumn > 0 ? EmptyToNull(row.Cell(phoneColumn).GetFormattedString()) : null;
+                var email = emailColumn > 0 ? EmptyToNull(row.Cell(emailColumn).GetFormattedString()) : null;
+                var status = statusColumn > 0 ? EmptyToNull(row.Cell(statusColumn).GetFormattedString()) : null;
+                if (employmentType is not null && !new[] { "office", "factory" }.Contains(employmentType, StringComparer.OrdinalIgnoreCase))
+                { errors.Add($"Row {rowNumber}: Employment Type must be Office or Factory."); continue; }
+                if (status is not null && !new[] { "active", "inactive" }.Contains(status, StringComparer.OrdinalIgnoreCase))
+                { errors.Add($"Row {rowNumber}: Status must be Active or Inactive."); continue; }
                 var employee = await db.Employees.FirstOrDefaultAsync(x => x.EmployeeCode == code, cancellationToken);
                 if (employee is null)
                 {
@@ -111,8 +123,11 @@ public sealed class EmployeeImportController(VemedDbContext db) : ControllerBase
                         FullName = name,
                         Department = department,
                         Designation = designation,
+                        EmploymentType = employmentType,
+                        Phone = phone,
+                        Email = email,
                         JoiningDate = joiningDate,
-                        IsActive = true,
+                        IsActive = !string.Equals(status, "inactive", StringComparison.OrdinalIgnoreCase),
                         CreatedUtc = DateTime.UtcNow
                     });
                     created++;
@@ -122,6 +137,10 @@ public sealed class EmployeeImportController(VemedDbContext db) : ControllerBase
                     employee.FullName = name;
                     if (department is not null) employee.Department = department;
                     if (designation is not null) employee.Designation = designation;
+                    if (employmentType is not null) employee.EmploymentType = employmentType;
+                    if (phone is not null) employee.Phone = phone;
+                    if (email is not null) employee.Email = email;
+                    if (status is not null) employee.IsActive = !string.Equals(status, "inactive", StringComparison.OrdinalIgnoreCase);
                     if (joiningDate.HasValue) employee.JoiningDate = joiningDate;
                     updated++;
                 }
