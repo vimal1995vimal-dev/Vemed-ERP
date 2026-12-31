@@ -28,8 +28,9 @@ public sealed class EmployeesController(VemedDbContext db) : ControllerBase
                 (x.Designation != null && x.Designation.Contains(term)));
         }
         var total = await query.CountAsync(ct);
-        var items = await query.OrderBy(x => x.EmployeeCode).Skip((page - 1) * pageSize).Take(pageSize)
-            .Select(x => ToResponse(x)).ToListAsync(ct);
+        var employees = await query.OrderBy(x => x.EmployeeCode).Skip((page - 1) * pageSize).Take(pageSize)
+            .ToListAsync(ct);
+        var items = employees.Select(ToResponse).ToList();
         return Ok(new { page, pageSize, total, items });
     }
 
