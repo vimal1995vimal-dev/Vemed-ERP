@@ -36,4 +36,6 @@ jobs:
         working-directory: Frontend
         run: |
           if [ -f package-lock.json ]; then npm ci; else npm install; fi
+          npm audit --json > npm-audit.json || true
+          cat npm-audit.json
           npm run build
