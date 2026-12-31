@@ -70,3 +70,28 @@ a{color:#087f83;font-weight:600}
 footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;line-height:1.7}
 footer a{color:#147f80;text-decoration:none}
 @media(max-width:600px){.brand img{width:36px;height:36px}.brand .brand-copy strong{font-size:19px}}
+
+
+/* Vemed website-aligned brand palette: match the official blue logo */
+:root{
+  --vemed-navy:#18365f;
+  --vemed-blue:#315b8f;
+  --vemed-teal:#315b8f;
+  --vemed-mint:#eaf0f8;
+  --vemed-ink:#203752;
+  --vemed-muted:#718096;
+}
+body{background:radial-gradient(ellipse at 12% 0%,#e8eef7 0,transparent 38%),linear-gradient(145deg,#f8faff 0%,#eef2f8 100%)}
+.brand,.brand .brand-copy strong{color:#18365f}
+.brand .brand-copy em{color:#315b8f}
+.brand .brand-copy small{color:#315b8f}
+.hero{background:linear-gradient(120deg,#18365f 0%,#244b78 58%,#37699c 100%)}
+.hero .eyebrow{color:#d8e6f7}
+.eyebrow,.modules small{color:#315b8f}
+.modules small{background:#eaf0f8}
+.import-panel button,.hero button{background:linear-gradient(110deg,#18365f,#37699c);box-shadow:0 5px 12px #18365f24}
+.import-panel button:hover,.hero button:hover{box-shadow:0 8px 18px #18365f30}
+.import-panel input:focus,.import-panel select:focus,.import-panel textarea:focus{border-color:#37699c;box-shadow:0 0 0 3px #37699c20}
+.import-panel input[type=checkbox]{accent-color:#315b8f}
+.metric-grid article strong,a,.company-contact a,footer a{color:#315b8f}
+.status i{background:#8eb6e2}
