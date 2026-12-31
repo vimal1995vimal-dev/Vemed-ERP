@@ -575,6 +575,28 @@ function PayrollWorkspace({ csrfToken, roles }) {
   </section>;
 }
 
+
+function NotificationInbox({ csrfToken }) {
+  const [items,setItems]=useState([]);
+  const [error,setError]=useState('');
+  async function load(){
+    const r=await fetch(`${apiBase}/api/notifications?unreadOnly=false&pageSize=20`,{credentials:'include'});
+    if(!r.ok) throw new Error('Notifications unavailable.');
+    const d=await r.json();setItems(d.items||[]);
+  }
+  useEffect(()=>{load().catch(e=>setError(e.message));},[]);
+  async function markRead(id){
+    const r=await fetch(`${apiBase}/api/notifications/${id}/read`,{method:'PUT',credentials:'include',headers:{'X-CSRF-TOKEN':csrfToken}});
+    if(r.ok) await load(); else setError('Could not mark notification read.');
+  }
+  return <section className="import-panel leave-list"><p className="eyebrow">INBOX</p><h2>Notifications</h2>
+    {error&&<p className="message error">{error}</p>}
+    {items.map(n=><article key={n.id}><strong>{n.title}</strong><p>{n.message}</p><small>{new Date(n.createdUtc).toLocaleString()}</small>
+      {!n.readUtc&&<button type="button" onClick={()=>markRead(n.id)}>Mark read</button>}</article>)}
+    {!error&&items.length===0&&<p>No notifications.</p>}
+  </section>;
+}
+
 function App() {
   const [session, setSession] = useState(null);
   const [csrfToken, setCsrfToken] = useState('');
@@ -613,6 +635,7 @@ function App() {
       </section>
       {session.roles?.some(role => role === 'HR' || role === 'Admin') && <EmployeeImport csrfToken={csrfToken} />}
       {session.roles?.includes('Admin') && <AdminUsers csrfToken={csrfToken} />}
+      <NotificationInbox csrfToken={csrfToken} />
       {session.roles?.includes('Employee') && <EmployeeLeave csrfToken={csrfToken} />}
       {session.roles?.some(role => ['HR', 'Management', 'Admin'].includes(role)) && <LeaveApprovals csrfToken={csrfToken} />}
       {session.roles?.includes('Employee') && <EmployeeSelfService csrfToken={csrfToken} />}
