@@ -54,6 +54,8 @@ public sealed class PayrollController(VemedDbContext db) : ControllerBase
         var calendarDays = DateTime.DaysInMonth(year, month);
         if (request.Items is null || request.Items.Count == 0 || request.Items.Count > 500)
             return BadRequest(new { message = "Provide between 1 and 500 employee payroll inputs." });
+        if (!request.AttendanceReviewed)
+            return BadRequest(new { message = "Confirm that attendance, missing days and approved leave have been reviewed before generating payroll." });
         if (request.Items.Select(x => x.EmployeeId).Distinct().Count() != request.Items.Count)
             return BadRequest(new { message = "Duplicate employee IDs are not allowed." });
 
@@ -253,6 +255,6 @@ public sealed class PayrollController(VemedDbContext db) : ControllerBase
 
 public sealed record SalaryStructureRequest(int EmployeeId, DateOnly EffectiveFrom, DateOnly? EffectiveTo,
     decimal BasicMonthly, decimal HraMonthly, decimal OtherAllowancesMonthly, decimal OtherDeductionsMonthly);
-public sealed record GeneratePayrollRequest(List<PayrollEmployeeInput> Items);
+public sealed record GeneratePayrollRequest(List<PayrollEmployeeInput> Items, bool AttendanceReviewed = false);
 public sealed record PayrollEmployeeInput(int EmployeeId, decimal PayableDays,
     decimal PfDeduction, decimal EsiDeduction, decimal ProfessionalTax, decimal TdsDeduction);
