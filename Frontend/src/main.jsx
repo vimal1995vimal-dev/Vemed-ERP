@@ -594,6 +594,8 @@ function PayrollWorkspace({ csrfToken, roles }) {
     </>}
     {(canManage || canApprove) && <><h3>Payroll register {month}/{year}</h3>{entries.map(p=><article key={p.id}>
       <strong>{p.employeeCode} — {p.fullName}</strong><p>Gross ₹{p.grossPay} · Deduction ₹{p.totalDeductions} · Net ₹{p.netPay} · {p.status}</p>
+      <small>Days: {p.payableDays}/{p.calendarDays} · Basic ₹{p.basicPay} · HRA ₹{p.hraPay} · Allowances ₹{p.otherAllowances}</small>
+      <small>Other ₹{p.otherDeductions} · PF ₹{p.pfDeduction} · ESI ₹{p.esiDeduction} · PT ₹{p.professionalTax} · TDS ₹{p.tdsDeduction}</small>
       {p.status==='Draft' && canApprove && <button type="button" onClick={()=>transition(p.id,'approve')}>Approve</button>}
       {p.status==='Approved' && roles.includes('Admin') && <button type="button" onClick={()=>transition(p.id,'finalize')}>Finalize</button>}
     </article>)}</>}
