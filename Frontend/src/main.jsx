@@ -51,6 +51,49 @@ function Login({ onLogin }) {
   </section>;
 }
 
+function FirstAdminSetup() {
+  const [token, setToken] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+  async function submit(event) {
+    event.preventDefault(); setError(''); setMessage('');
+    if (password !== confirm) { setError('Passwords do not match.'); return; }
+    setBusy(true);
+    try {
+      const csrf = await getCsrfToken();
+      const response = await fetch(apiBase + '/api/auth/bootstrap-admin', {
+        method: 'POST', credentials: 'include',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf },
+        body: JSON.stringify({ token, email: 'production@vemedpharmaceuticals.com', password })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.message || data.errors?.join(', ') || 'Admin setup failed.');
+      setMessage(data.message || 'Initial Admin account created. You can now sign in.');
+      setToken(''); setPassword(''); setConfirm('');
+    } catch (e) { setError(e.message || 'Admin setup failed.'); }
+    finally { setBusy(false); }
+  }
+  return <section className="import-panel auth-panel">
+    <p className="eyebrow">ONE-TIME INITIALIZATION</p><h2>Create first Super Admin</h2>
+    <p>Only works while the account database is empty and the one-time server token is configured.</p>
+    <form onSubmit={submit}>
+      <label>Admin email</label><input type="email" value="production@vemedpharmaceuticals.com" readOnly />
+      <label htmlFor="bootstrap-token">One-time setup token</label>
+      <input id="bootstrap-token" type="password" autoComplete="off" required value={token} onChange={e => setToken(e.target.value)} />
+      <label htmlFor="bootstrap-password">Create password (12+ characters)</label>
+      <input id="bootstrap-password" type="password" autoComplete="new-password" minLength="12" required value={password} onChange={e => setPassword(e.target.value)} />
+      <label htmlFor="bootstrap-confirm">Confirm password</label>
+      <input id="bootstrap-confirm" type="password" autoComplete="new-password" minLength="12" required value={confirm} onChange={e => setConfirm(e.target.value)} />
+      <button type="submit" disabled={busy}>{busy ? 'Creating Admin…' : 'Create Super Admin'}</button>
+    </form>
+    {error && <p className="message error" role="alert">{error}</p>}
+    {message && <p className="message success" role="status">{message}</p>}
+  </section>;
+}
+
 function EmployeeImport({ csrfToken }) {
   const [file, setFile] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -866,7 +909,7 @@ function App() {
       <section className="modules">{[['01','Employee Master','Employee records and self-service'],['02','Attendance','Manual and biometric attendance'],['03','Leave Management','Employee → Manager → HR'],['04','Monthly Payroll','HR review → Management approval'],['05','Reports','Dashboards and payroll reports'],['06','eSSL Integration','Device integration pending exact model and SDK']].map(([n,title,desc]) =>
         <article key={n}><small>{n}</small><h2>{title}</h2><p>{desc}</p></article>)}</section>
     </> : <><Login onLogin={(data, token) => { setSession(data); setCsrfToken(token); setSessionError(''); }} />
-      {sessionError && <p className="message error" role="alert">{sessionError}</p>}</>}
+      {sessionError && <p className="message error" role="alert">{sessionError}</p>}<FirstAdminSetup /></>}
     <footer><span>© Vemed Pharmaceuticals · Vemed ERP</span><span>Plot No. C-217/218, GIDC Estate Saykha, Bharuch-392140, Gujarat, India</span><span><a href="mailto:info@vemedpharmaceuticals.com">info@vemedpharmaceuticals.com</a> · +91 99789 99086 · +91 98982 37848</span><span><a href="https://www.vemedpharmaceuticals.com/" target="_blank" rel="noreferrer">Company website</a></span></footer>
   </main>;
 }
