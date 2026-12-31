@@ -484,6 +484,7 @@ function ShiftManagement({ csrfToken }) {
 function PayrollWorkspace({ csrfToken, roles }) {
   const [employees, setEmployees] = useState([]);
   const [entries, setEntries] = useState([]);
+  const [attendanceSummary, setAttendanceSummary] = useState([]);
   const [payslips, setPayslips] = useState([]);
   const [year, setYear] = useState(new Date().getFullYear());
   const [month, setMonth] = useState(new Date().getMonth()+1);
@@ -513,12 +514,14 @@ function PayrollWorkspace({ csrfToken, roles }) {
       setPayslips(d);
     }
     if (canManage || canApprove) {
-      const [er, pr] = await Promise.all([
+      const [er, pr, ar] = await Promise.all([
         fetch(`${apiBase}/api/employees?pageSize=200`, { credentials: 'include' }),
-        fetch(`${apiBase}/api/payroll/${year}/${month}`, { credentials: 'include' })
+        fetch(`${apiBase}/api/payroll/${year}/${month}`, { credentials: 'include' }),
+        fetch(`${apiBase}/api/payroll/${year}/${month}/attendance-summary`, { credentials: 'include' })
       ]);
-      if (!er.ok || !pr.ok) throw new Error('Could not load payroll register.');
+      if (!er.ok || !pr.ok || !ar.ok) throw new Error('Could not load payroll, employees or monthly attendance summary.');
       const employeePage = await er.json(); const e = employeePage.items || []; setEmployees(e); setEntries(await pr.json());
+      const attendanceData = await ar.json(); setAttendanceSummary(attendanceData.items || []);
       const monthDays = new Date(year, month, 0).getDate();
       setPayrollInputs(current => {
         const next = { ...current };
@@ -573,6 +576,14 @@ function PayrollWorkspace({ csrfToken, roles }) {
         <label>Fixed other deductions</label><input type="number" min="0" step="0.01" value={fixedDeductions} onChange={e=>setFixedDeductions(e.target.value)}/>
         <button type="submit" disabled={!employeeId}>Save salary structure</button>
       </form>
+      <h3>Attendance review · {month}/{year}</h3>
+      <p>Check missing attendance before entering payable days. Worked-day equivalent is informational only; apply your approved leave, holiday and weekly-off policy manually.</p>
+      {attendanceSummary.map(a=><article key={a.id}>
+        <strong>{a.employeeCode} — {a.fullName}</strong>
+        <small>Present {a.present} · Half day {a.halfDay} · Absent {a.absent} · Leave {a.leave} · Holiday {a.holiday} · Weekly off {a.weeklyOff}</small>
+        <small>Recorded {a.recordedDays}/{a.calendarDays} · Missing {a.missingDays} · Worked-day equivalent {a.workedDayEquivalent}</small>
+        {a.missingDays > 0 && <small className="message error">Attendance incomplete: verify before payroll generation.</small>}
+      </article>)}
       <form onSubmit={generate}><h3>Generate monthly draft</h3>
         <label>Year</label><input type="number" min="2000" max="2100" value={year} onChange={e=>setYear(Number(e.target.value))}/>
         <label>Month (1–12)</label><input type="number" min="1" max="12" value={month} onChange={e=>setMonth(Number(e.target.value))}/>
