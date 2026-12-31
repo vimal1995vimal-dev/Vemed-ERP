@@ -516,7 +516,7 @@ function PayrollWorkspace({ csrfToken, roles }) {
         fetch(`${apiBase}/api/payroll/${year}/${month}`, { credentials: 'include' })
       ]);
       if (!er.ok || !pr.ok) throw new Error('Could not load payroll register.');
-      const e = await er.json(); setEmployees(e); setEntries(await pr.json());
+      const employeePage = await er.json(); const e = employeePage.items || []; setEmployees(e); setEntries(await pr.json());
       if (!employeeId && e.length) setEmployeeId(String(e[0].id));
     }
   }
