@@ -11,9 +11,9 @@ This is a zero-cost pilot recipe, not a production high-availability deployment.
 
 ## Database gate
 
-The repository currently contains the EF Core model and SQL schema scripts, but a reviewed, committed initial EF migration and database restore rehearsal are still required before pilot data is loaded.
+The repository contains committed initial and incremental EF Core migrations under Backend/VemedERP.Api/Migrations. Review them, apply to a backed-up non-production SQL Server database, verify the schema and rehearse restore before pilot data is loaded.
 
-Do not blindly run both EF migrations and SQL scripts 001–011. Generate and review one consistent initial migration from the current DbContext, or reconcile existing schema manually with a database backup. The Identity tables must be in schema `hr` and all model tables/columns/indexes/FKs must match. Never expose SQL Server directly to the public internet.
+For a new empty database, run dotnet ef database update --project Backend/VemedERP.Api --startup-project Backend/VemedERP.Api. Do not run SQL scripts 001–012 after the full EF migrations. For an existing database, reconcile or baseline the schema deliberately before applying migrations. Identity tables use schema hr. Never expose SQL Server directly to the public internet.
 
 ## Build and publish
 
