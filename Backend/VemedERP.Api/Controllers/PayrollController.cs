@@ -208,7 +208,7 @@ public sealed class PayrollController(VemedDbContext db) : ControllerBase
     }
 
     [HttpPut("{id:int}/approve")]
-    [Authorize(Roles = VemedRoles.Management + "," + VemedRoles.Admin)]
+    [Authorize(Roles = VemedRoles.Management + "," + VemedRoles.AdminAccess)]
     public async Task<IActionResult> Approve(int id, CancellationToken ct)
     {
         var entry = await db.PayrollEntries.SingleOrDefaultAsync(x => x.Id == id, ct);
@@ -222,7 +222,7 @@ public sealed class PayrollController(VemedDbContext db) : ControllerBase
     }
 
     [HttpPut("{id:int}/finalize")]
-    [Authorize(Roles = VemedRoles.Admin)]
+    [Authorize(Roles = VemedRoles.AdminAccess)]
     public async Task<IActionResult> Finalize(int id, CancellationToken ct)
     {
         var entry = await db.PayrollEntries.SingleOrDefaultAsync(x => x.Id == id, ct);
