@@ -17,6 +17,7 @@ public sealed class VemedDbContext(DbContextOptions<VemedDbContext> options)
     public DbSet<PayrollEntry> PayrollEntries => Set<PayrollEntry>();
     public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
     public DbSet<UserNotification> UserNotifications => Set<UserNotification>();
+    public DbSet<EmployeeDependent> EmployeeDependents => Set<EmployeeDependent>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -36,6 +37,16 @@ public sealed class VemedDbContext(DbContextOptions<VemedDbContext> options)
             entity.Property(x => x.EmploymentType).HasMaxLength(30);
             entity.Property(x => x.Email).HasMaxLength(254);
             entity.Property(x => x.Phone).HasMaxLength(30);
+        });
+        modelBuilder.Entity<EmployeeDependent>(entity =>
+        {
+            entity.ToTable("EmployeeDependents");
+            entity.HasKey(x => x.Id);
+            entity.HasIndex(x => x.EmployeeId);
+            entity.Property(x => x.FullName).HasMaxLength(160).IsRequired();
+            entity.Property(x => x.Relationship).HasMaxLength(40).IsRequired();
+            entity.Property(x => x.Phone).HasMaxLength(30);
+            entity.HasOne<Employee>().WithMany().HasForeignKey(x => x.EmployeeId).OnDelete(DeleteBehavior.Cascade);
         });
         modelBuilder.Entity<UserNotification>(entity =>
         {
