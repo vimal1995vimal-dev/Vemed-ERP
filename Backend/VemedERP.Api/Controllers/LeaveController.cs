@@ -15,7 +15,7 @@ namespace VemedERP.Api.Controllers;
 [AutoValidateAntiforgeryToken]
 public sealed class LeaveController(VemedDbContext db, UserManager<IdentityUser> users) : ControllerBase
 {
-    private static readonly string[] AllowedLeaveTypes = ["Annual", "Sick", "Unpaid", "Other"];
+    private static readonly string[] AllowedLeaveTypes = ["PL", "CL", "SL", "C-off", "LWP"];
 
     [HttpGet("mine")]
     [Authorize(Roles = VemedRoles.Employee)]
@@ -50,7 +50,7 @@ public sealed class LeaveController(VemedDbContext db, UserManager<IdentityUser>
         var reason = request.Reason?.Trim();
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         if (string.IsNullOrWhiteSpace(leaveType) || !AllowedLeaveTypes.Contains(leaveType, StringComparer.Ordinal))
-            return BadRequest(new { message = "Leave type must be Annual, Sick, Unpaid or Other." });
+            return BadRequest(new { message = "Leave type must be PL, CL, SL, C-off or LWP." });
         if (request.StartDate < today || request.EndDate < request.StartDate)
             return BadRequest(new { message = "Leave dates must be valid and cannot start in the past." });
         if (request.EndDate.DayNumber - request.StartDate.DayNumber > 89)
