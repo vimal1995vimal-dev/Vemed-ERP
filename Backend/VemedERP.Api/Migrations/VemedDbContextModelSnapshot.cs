@@ -883,6 +883,14 @@ namespace VemedERP.Api.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("VemedERP.Api.Models.Employee", b =>
+                {
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
             modelBuilder.Entity("VemedERP.Api.Models.EmployeeBankDetails", b =>
                 {
                     b.HasOne("VemedERP.Api.Models.Employee", null)
