@@ -6,6 +6,7 @@
 - `POST /api/auth/login` — email/password login with Identity lockout.
 - `POST /api/auth/logout` — signs out the authenticated user.
 - `GET /api/auth/me` — returns the current user and assigned roles.
+- `POST /api/auth/change-password` — authenticated current-password verification and password update.
 - `POST /api/auth/bootstrap-admin` — creates the first Admin only when no Identity users exist and a server-side bootstrap token is configured.
 
 Cookie-authenticated POST requests require the `X-CSRF-TOKEN` header using the token from `/api/auth/csrf-token`. Keep frontend and API under the same site/origin for the pilot where possible.
