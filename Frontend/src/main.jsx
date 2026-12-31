@@ -577,10 +577,11 @@ function PayrollWorkspace({ csrfToken, roles }) {
         <button type="submit" disabled={!employeeId}>Save salary structure</button>
       </form>
       <h3>Attendance review · {month}/{year}</h3>
-      <p>Check missing attendance before entering payable days. Worked-day equivalent is informational only; apply your approved leave, holiday and weekly-off policy manually.</p>
+      <p>Check missing attendance and approved leave before entering payable days. Leave categories are shown separately; Annual/Sick leave is not automatically treated as paid because company policy must be confirmed.</p>
       {attendanceSummary.map(a=><article key={a.id}>
         <strong>{a.employeeCode} — {a.fullName}</strong>
-        <small>Present {a.present} · Half day {a.halfDay} · Absent {a.absent} · Leave {a.leave} · Holiday {a.holiday} · Weekly off {a.weeklyOff}</small>
+        <small>Present {a.present} · Half day {a.halfDay} · Absent {a.absent} · Attendance leave {a.leave} · Holiday {a.holiday} · Weekly off {a.weeklyOff}</small>
+        <small>Approved leave days — Annual {a.approvedAnnualLeaveDays} · Sick {a.approvedSickLeaveDays} · Unpaid {a.approvedUnpaidLeaveDays} · Other {a.approvedOtherLeaveDays}</small>
         <small>Recorded {a.recordedDays}/{a.calendarDays} · Missing {a.missingDays} · Worked-day equivalent {a.workedDayEquivalent}</small>
         {a.missingDays > 0 && <small className="message error">Attendance incomplete: verify before payroll generation.</small>}
       </article>)}
