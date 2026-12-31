@@ -32,7 +32,7 @@ GitHub Actions runs .NET 8 API restore/build, the .NET test project, and React p
 
 ## Database and configuration
 
-Read [Database/README.md](Database/README.md) before setup. The current model needs a reviewed and committed initial EF migration. Do not blindly combine a full EF migration with standalone SQL scripts.
+Read [Database/README.md](Database/README.md) before setup. Committed EF migrations are available under `Backend/VemedERP.Api/Migrations`. Review and apply them to a backed-up non-production SQL database first. Do not blindly combine full EF migrations with standalone SQL scripts.
 
 Use secure server environment variables:
 - `ConnectionStrings__VemedDb`
