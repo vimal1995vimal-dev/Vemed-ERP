@@ -780,7 +780,7 @@ function EmployeeDocuments({ csrfToken, roles }) {
   const [error,setError]=useState('');
   const [message,setMessage]=useState('');
   const employee=roles.includes('Employee');
-  const reviewer=roles.some(x=>['HR','Admin'].includes(x));
+  const reviewer=roles.some(x=>['HR','Admin','SuperAdmin'].includes(x));
   async function load(){
     const calls=[];
     if(employee) calls.push(fetch(`${apiBase}/api/self-service/documents`,{credentials:'include'}));
@@ -945,12 +945,12 @@ function App() {
             <button className={activeModule === 'dashboard' ? 'nav-item active' : 'nav-item'} onClick={() => openModule('dashboard')}><span className="nav-icon">⌂</span>Dashboard</button>
           </div>
           <div className="sidebar-group"><span className="sidebar-label">PEOPLE OPERATIONS</span>
-            {session.roles?.some(role => ['HR','Admin'].includes(role)) && <button className={activeModule === 'employees' ? 'nav-item active' : 'nav-item'} onClick={() => openModule('employees')}><span className="nav-icon">♙</span>Employee Master</button>}
-            {session.roles?.some(role => ['HR','Management','Admin'].includes(role)) && <button className={activeModule === 'hr' ? 'nav-item active' : 'nav-item'} onClick={() => openModule('hr')}><span className="nav-icon">▦</span>HR Dashboard</button>}
-            {session.roles?.some(role => ['HR','Management','Admin'].includes(role)) && <button className={activeModule === 'attendance' ? 'nav-item active' : 'nav-item'} onClick={() => openModule('attendance')}><span className="nav-icon">◷</span>Attendance</button>}
-            {session.roles?.some(role => ['HR','Admin'].includes(role)) && <button className={activeModule === 'shifts' ? 'nav-item active' : 'nav-item'} onClick={() => openModule('shifts')}><span className="nav-icon">⇄</span>Shift Management</button>}
+            {session.roles?.some(role => ['HR','Admin','SuperAdmin'].includes(role)) && <button className={activeModule === 'employees' ? 'nav-item active' : 'nav-item'} onClick={() => openModule('employees')}><span className="nav-icon">♙</span>Employee Master</button>}
+            {session.roles?.some(role => ['HR','Management','Admin','SuperAdmin'].includes(role)) && <button className={activeModule === 'hr' ? 'nav-item active' : 'nav-item'} onClick={() => openModule('hr')}><span className="nav-icon">▦</span>HR Dashboard</button>}
+            {session.roles?.some(role => ['HR','Management','Admin','SuperAdmin'].includes(role)) && <button className={activeModule === 'attendance' ? 'nav-item active' : 'nav-item'} onClick={() => openModule('attendance')}><span className="nav-icon">◷</span>Attendance</button>}
+            {session.roles?.some(role => ['HR','Admin','SuperAdmin'].includes(role)) && <button className={activeModule === 'shifts' ? 'nav-item active' : 'nav-item'} onClick={() => openModule('shifts')}><span className="nav-icon">⇄</span>Shift Management</button>}
             {session.roles?.includes('Employee') && <button className={activeModule === 'leave' ? 'nav-item active' : 'nav-item'} onClick={() => openModule('leave')}><span className="nav-icon">▤</span>My Leave</button>}
-            {session.roles?.some(role => ['HR','Management','Admin'].includes(role)) && <button className={activeModule === 'leave-approvals' ? 'nav-item active' : 'nav-item'} onClick={() => openModule('leave-approvals')}><span className="nav-icon">✓</span>Leave Approvals</button>}
+            {session.roles?.some(role => ['HR','Management','Admin','SuperAdmin'].includes(role)) && <button className={activeModule === 'leave-approvals' ? 'nav-item active' : 'nav-item'} onClick={() => openModule('leave-approvals')}><span className="nav-icon">✓</span>Leave Approvals</button>}
           </div>
           <div className="sidebar-group"><span className="sidebar-label">PAY & SELF SERVICE</span>
             <button className={activeModule === 'payroll' ? 'nav-item active' : 'nav-item'} onClick={() => openModule('payroll')}><span className="nav-icon">₹</span>Monthly Payroll</button>
