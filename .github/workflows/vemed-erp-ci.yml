@@ -10,6 +10,22 @@ on:
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: vemed_erp_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d vemed_erp_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      ConnectionStrings__VemedDb: Host=localhost;Port=5432;Database=vemed_erp_ci;Username=postgres;Password=postgres
     steps:
       - uses: actions/checkout@v4
 
@@ -23,6 +39,18 @@ jobs:
 
       - name: Build API
         run: dotnet build Backend/VemedERP.Api/VemedERP.Api.csproj --configuration Release --no-restore
+
+      - name: Install EF CLI
+        run: dotnet tool install --global dotnet-ef --version 8.0.11
+
+      - name: Apply PostgreSQL migrations
+        shell: bash
+        run: |
+          if find Backend/VemedERP.Api/Migrations -maxdepth 1 -name '*.cs' -print -quit 2>/dev/null | grep -q .; then
+            dotnet ef database update --project Backend/VemedERP.Api --startup-project Backend/VemedERP.Api
+          else
+            echo "No generated PostgreSQL migration yet; migration workflow will add the initial migration."
+          fi
 
       - name: Run API tests
         run: dotnet test Backend/VemedERP.Tests/VemedERP.Tests.csproj --configuration Release
