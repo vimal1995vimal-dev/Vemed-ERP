@@ -20,11 +20,12 @@ builder.Services.AddAntiforgery(options =>
 });
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
-builder.Services.AddDbContext<VemedDbContext>(options =>
-{
-    var connectionString = builder.Configuration.GetConnectionString("VemedDb");
-    if (!string.IsNullOrWhiteSpace(connectionString)) options.UseSqlServer(connectionString);
-});
+
+var connectionString = builder.Configuration.GetConnectionString("VemedDb");
+if (string.IsNullOrWhiteSpace(connectionString))
+    throw new InvalidOperationException("ConnectionStrings:VemedDb must be configured for PostgreSQL.");
+
+builder.Services.AddDbContext<VemedDbContext>(options => options.UseNpgsql(connectionString));
 
 builder.Services.AddIdentityCore<IdentityUser>(options =>
 {
@@ -83,7 +84,7 @@ app.UseAntiforgery();
 app.MapControllers();
 if (app.Environment.IsDevelopment()) { app.UseSwagger(); app.UseSwaggerUI(); }
 
-app.MapGet("/api", () => Results.Ok(new { application = "Vemed ERP API", version = "0.2.0", status = "running" }));
+app.MapGet("/api", () => Results.Ok(new { application = "Vemed ERP API", version = "0.2.0", status = "running", database = "PostgreSQL" }));
 app.MapGet("/health", () => Results.Ok(new { status = "healthy" }));
 app.MapFallbackToFile("index.html");
 app.Run();
