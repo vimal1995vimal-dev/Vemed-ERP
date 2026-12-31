@@ -63,6 +63,8 @@ var app = builder.Build();
 if (!app.Environment.IsDevelopment()) app.UseHsts();
 app.UseHttpsRedirection();
 app.UseCors("Frontend");
+app.UseDefaultFiles();
+app.UseStaticFiles();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseMiddleware<VemedERP.Api.Security.AuditMiddleware>();
@@ -70,7 +72,7 @@ app.UseAntiforgery();
 app.MapControllers();
 if (app.Environment.IsDevelopment()) { app.UseSwagger(); app.UseSwaggerUI(); }
 
-app.MapGet("/", () => Results.Ok(new { application = "Vemed ERP API", version = "0.2.0", status = "running" }));
+app.MapGet("/api", () => Results.Ok(new { application = "Vemed ERP API", version = "0.2.0", status = "running" }));
 app.MapGet("/health", () => Results.Ok(new { status = "healthy" }));
 app.MapGet("/api/employees", async (VemedDbContext db, CancellationToken ct) =>
     Results.Ok(await db.Employees.AsNoTracking().OrderBy(x => x.EmployeeCode).ToListAsync(ct)))
@@ -113,6 +115,7 @@ app.MapPut("/api/employees/{id:int}", async (int id, EmployeeUpdateRequest reque
     await db.SaveChangesAsync(ct);
     return Results.Ok(employee);
 }).RequireAuthorization("HrAdmin");
+app.MapFallbackToFile("index.html");
 app.Run();
 
 public sealed record EmployeeCreateRequest(string EmployeeCode, string FullName, string? Department, string? Designation, string? Email, string? Phone, DateOnly? JoiningDate);
