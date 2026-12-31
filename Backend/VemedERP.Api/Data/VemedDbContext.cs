@@ -15,6 +15,7 @@ public sealed class VemedDbContext(DbContextOptions<VemedDbContext> options)
     public DbSet<EmployeeShiftAssignment> EmployeeShiftAssignments => Set<EmployeeShiftAssignment>();
     public DbSet<SalaryStructure> SalaryStructures => Set<SalaryStructure>();
     public DbSet<PayrollEntry> PayrollEntries => Set<PayrollEntry>();
+    public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -34,6 +35,17 @@ public sealed class VemedDbContext(DbContextOptions<VemedDbContext> options)
             entity.Property(x => x.EmploymentType).HasMaxLength(30);
             entity.Property(x => x.Email).HasMaxLength(254);
             entity.Property(x => x.Phone).HasMaxLength(30);
+        });
+        modelBuilder.Entity<AuditEvent>(entity =>
+        {
+            entity.ToTable("AuditEvents");
+            entity.HasKey(x => x.Id);
+            entity.HasIndex(x => x.OccurredUtc);
+            entity.HasIndex(x => x.UserId);
+            entity.Property(x => x.UserId).HasMaxLength(450);
+            entity.Property(x => x.Action).HasMaxLength(80).IsRequired();
+            entity.Property(x => x.Path).HasMaxLength(500).IsRequired();
+            entity.Property(x => x.HttpMethod).HasMaxLength(10).IsRequired();
         });
         modelBuilder.Entity<SalaryStructure>(entity =>
         {
