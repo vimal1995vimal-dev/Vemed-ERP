@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using VemedERP.Api.Data;
 using VemedERP.Api.Security;
+using VemedERP.Api.Models;
 
 namespace VemedERP.Api.Controllers;
 
@@ -53,7 +54,7 @@ public sealed class AdminUsersController(
         if (await users.FindByEmailAsync(email) is not null)
             return Conflict(new { message = "An account with this email already exists." });
 
-        Models.Employee? employee = null;
+        Employee? employee = null;
         if (role == VemedRoles.Employee)
         {
             if (string.IsNullOrWhiteSpace(request.EmployeeCode))
