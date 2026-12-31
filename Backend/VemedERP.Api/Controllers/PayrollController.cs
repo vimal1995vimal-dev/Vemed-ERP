@@ -115,7 +115,9 @@ public sealed class PayrollController(VemedDbContext db) : ControllerBase
             .Where(x => x.PayrollYear == year && x.PayrollMonth == month)
             .Join(db.Employees.AsNoTracking(), p => p.EmployeeId, e => e.Id,
                 (p, e) => new { p.Id, p.EmployeeId, e.EmployeeCode, e.FullName, p.PayrollYear, p.PayrollMonth,
-                    p.PayableDays, p.GrossPay, p.TotalDeductions, p.NetPay, p.Status })
+                    p.CalendarDays, p.PayableDays, p.BasicPay, p.HraPay, p.OtherAllowances, p.GrossPay,
+                    p.OtherDeductions, p.PfDeduction, p.EsiDeduction, p.ProfessionalTax, p.TdsDeduction,
+                    p.TotalDeductions, p.NetPay, p.Status, p.ReviewedUtc })
             .OrderBy(x => x.EmployeeCode).ToListAsync(ct);
         return Ok(items);
     }
