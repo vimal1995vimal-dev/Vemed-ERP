@@ -715,6 +715,39 @@ function EmployeeDocuments({ csrfToken, roles }) {
   </section>;
 }
 
+
+function EmployeeBankDetails({ csrfToken }) {
+  const [holder,setHolder]=useState('');
+  const [account,setAccount]=useState('');
+  const [ifsc,setIfsc]=useState('');
+  const [masked,setMasked]=useState('');
+  const [error,setError]=useState('');
+  const [message,setMessage]=useState('');
+  useEffect(()=>{
+    fetch(`${apiBase}/api/self-service/bank-details`,{credentials:'include'})
+      .then(async r=>{const d=await r.json().catch(()=>({}));if(r.ok){setHolder(d.accountHolderName||'');setMasked(d.accountNumber||'');setIfsc(d.ifscCode||'');}else if(r.status!==404)throw new Error(d.message||'Could not load bank details.');})
+      .catch(e=>setError(e.message));
+  },[]);
+  async function save(event){
+    event.preventDefault();setError('');setMessage('');
+    const r=await fetch(`${apiBase}/api/self-service/bank-details`,{method:'PUT',credentials:'include',
+      headers:{'Content-Type':'application/json','X-CSRF-TOKEN':csrfToken},
+      body:JSON.stringify({accountHolderName:holder,accountNumber:account,ifscCode:ifsc})});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){setError(d.message||'Could not save bank details.');return;}
+    setMessage(d.message||'Bank details saved securely.');setMasked('Account saved (masked)');setAccount('');
+  }
+  return <section className="import-panel"><p className="eyebrow">CONFIDENTIAL PAYROLL DATA</p><h2>My bank details</h2>
+    {masked&&<p>Saved account: {masked} · IFSC: {ifsc}</p>}
+    <form onSubmit={save}><label>Account holder name</label><input maxLength="160" required value={holder} onChange={e=>setHolder(e.target.value)}/>
+      <label>Account number (6–20 digits)</label><input type="password" inputMode="numeric" autoComplete="off" minLength="6" maxLength="20" required value={account} onChange={e=>setAccount(e.target.value.replace(/\D/g,''))}/>
+      <label>IFSC code</label><input maxLength="11" autoCapitalize="characters" required value={ifsc} onChange={e=>setIfsc(e.target.value.toUpperCase())}/>
+      <button type="submit">Encrypt and save bank details</button></form>
+    {error&&<p className="message error">{error}</p>}{message&&<p className="message success">{message}</p>}
+    <small>Account number is encrypted on the server using AES-256-GCM. The encryption key must be backed up securely by the administrator.</small>
+  </section>;
+}
+
 function App() {
   const [session, setSession] = useState(null);
   const [csrfToken, setCsrfToken] = useState('');
@@ -759,6 +792,7 @@ function App() {
       {session.roles?.some(role => ['HR', 'Management', 'Admin'].includes(role)) && <LeaveApprovals csrfToken={csrfToken} />}
       {session.roles?.includes('Employee') && <EmployeeSelfService csrfToken={csrfToken} />}
       {session.roles?.includes('Employee') && <EmployeeFamily csrfToken={csrfToken} />}
+      {session.roles?.includes('Employee') && <EmployeeBankDetails csrfToken={csrfToken} />}
       {session.roles?.some(role => ['Employee','HR','Management','Admin'].includes(role)) && <EmployeeDocuments csrfToken={csrfToken} roles={session.roles || []} />}
       {session.roles?.includes('Employee') && <AttendanceEmployee />}
       {session.roles?.some(role => ['HR', 'Management', 'Admin'].includes(role)) && <AttendanceAdmin csrfToken={csrfToken} />}
