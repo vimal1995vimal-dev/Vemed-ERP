@@ -5,7 +5,7 @@ This is a zero-cost pilot recipe, not a production high-availability deployment.
 ## Prerequisites
 
 - Windows 10/11 PC with supported .NET 8 Hosting Bundle/runtime.
-- Node.js 22+ and npm for build.
+- Node.js 22.12+ and npm for the Vite 8 build.
 - SQL Server Express or another supported SQL Server instance on the private network.
 - Adequate disk space, Windows updates, endpoint protection and stable power/internet.
 
