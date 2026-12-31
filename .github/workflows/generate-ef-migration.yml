@@ -1,4 +1,4 @@
-name: Generate EF Schema Migration
+name: Generate PostgreSQL EF Schema Migration
 
 on:
   push:
@@ -7,6 +7,8 @@ on:
       - 'Backend/VemedERP.Api/Models/**'
       - 'Backend/VemedERP.Api/Data/VemedDbContext.cs'
       - 'Backend/VemedERP.Api/Data/VemedDbContextFactory.cs'
+      - 'Backend/VemedERP.Api/VemedERP.Api.csproj'
+      - 'Backend/VemedERP.Api/Migrations/**'
   workflow_dispatch:
 
 permissions:
@@ -31,13 +33,13 @@ jobs:
       - name: Install EF CLI
         run: dotnet tool install --global dotnet-ef --version 8.0.11
 
-      - name: Generate schema migration
+      - name: Generate PostgreSQL schema migration
         shell: bash
         run: |
           if [ ! -d Backend/VemedERP.Api/Migrations ] || ! find Backend/VemedERP.Api/Migrations -maxdepth 1 -name '*InitialVemedSchema.cs' -print -quit | grep -q .; then
             migration_name="InitialVemedSchema"
           else
-            migration_name="UpdateVemedSchema_${GITHUB_SHA:0:7}"
+            migration_name="UpdateVemedSchema_\${GITHUB_SHA:0:7}"
           fi
           dotnet ef migrations add "$migration_name" \
             --project Backend/VemedERP.Api \
@@ -53,7 +55,7 @@ jobs:
             echo "No migration changes to commit."
             exit 0
           fi
-          git commit -m "Add EF schema migration"
+          git commit -m "Add PostgreSQL EF schema migration"
           git fetch origin main
           git rebase origin/main
           git push origin HEAD:main
