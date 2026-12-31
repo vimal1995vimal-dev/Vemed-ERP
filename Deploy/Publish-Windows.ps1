@@ -11,6 +11,8 @@ $wwwroot = Join-Path $repoRoot "Backend\VemedERP.Api\wwwroot"
 
 if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) { throw ".NET 8 SDK is required." }
 if (-not (Get-Command npm -ErrorAction SilentlyContinue)) { throw "Node.js and npm are required." }
+$nodeVersion = [version](node -p "process.versions.node")
+if ($nodeVersion -lt [version]"22.12.0") { throw "Node.js 22.12.0 or later is required for the Vite 8 toolchain." }
 
 Push-Location $frontend
 try {
