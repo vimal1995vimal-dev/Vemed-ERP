@@ -34,4 +34,4 @@ if ($LASTEXITCODE -ne 0) { throw ".NET publish failed." }
 
 Write-Host "Publish completed: $OutputPath"
 Write-Host "Before starting: configure ConnectionStrings__VemedDb and Bootstrap__Token as secure environment variables."
-Write-Host "Do not commit production secrets or expose SQL Server to the internet."
+Write-Host "Do not commit production secrets or expose PostgreSQL port 5432 to the internet."
