@@ -38,7 +38,8 @@ function Login({ onLogin }) {
   }
 
   return <section className="import-panel auth-panel">
-    <p className="eyebrow">SECURE ACCESS</p><h2>Sign in to Vemed ERP</h2>
+    <p className="eyebrow">VEMED PHARMACEUTICALS · SECURE ACCESS</p><h2>Company ERP Sign in</h2>
+    <p>API &amp; intermediates manufacturing · Quality-focused operations · People, attendance and payroll management.</p>
     <form onSubmit={submit}>
       <label htmlFor="login-email">Email</label>
       <input id="login-email" type="email" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} />
@@ -838,10 +839,10 @@ function App() {
     else setSessionError('Logout failed. Please retry.');
   }
 
-  if (checking) return <main className="shell"><header><div className="brand">VEMED <span>ERP</span></div></header><p>Checking secure session…</p></main>;
+  if (checking) return <main className="shell"><header><div className="brand"><img src="https://www.vemedpharmaceuticals.com/images/icon/mean.png" alt="Vemed Pharmaceuticals logo" /><span className="brand-copy"><strong>VEMED</strong><em>PHARMACEUTICALS</em><small>ERP PORTAL</small></span></div></header><p>Checking secure session…</p></main>;
 
   return <main className="shell">
-    <header><div className="brand">VEMED <span>ERP</span></div><div className="subtitle">Human Resources · Attendance · Payroll</div></header>
+    <header><div className="brand"><img src="https://www.vemedpharmaceuticals.com/images/icon/mean.png" alt="Vemed Pharmaceuticals logo" /><span className="brand-copy"><strong>VEMED</strong><em>PHARMACEUTICALS</em><small>ERP PORTAL</small></span></div><div className="subtitle">GIDC Estate Saykha, Bharuch, Gujarat · Human Resources · Attendance · Payroll</div></header>
     {session ? <>
       <section className="hero"><p className="eyebrow">SECURE ERP SESSION</p><h1>Welcome, {session.user?.email}</h1>
         <p>Role: {(session.roles || []).join(', ') || 'No role assigned'}</p>
@@ -866,7 +867,7 @@ function App() {
         <article key={n}><small>{n}</small><h2>{title}</h2><p>{desc}</p></article>)}</section>
     </> : <><Login onLogin={(data, token) => { setSession(data); setCsrfToken(token); setSessionError(''); }} />
       {sessionError && <p className="message error" role="alert">{sessionError}</p>}</>}
-    <footer>Vemed ERP · People, attendance and payroll management</footer>
+    <footer><span>© Vemed Pharmaceuticals · Vemed ERP</span><span>Plot No. C-217/218, GIDC Estate Saykha, Bharuch-392140, Gujarat, India</span><span><a href="mailto:info@vemedpharmaceuticals.com">info@vemedpharmaceuticals.com</a> · +91 99789 99086 · +91 98982 37848</span><span><a href="https://www.vemedpharmaceuticals.com/" target="_blank" rel="noreferrer">Company website</a></span></footer>
   </main>;
 }
 
