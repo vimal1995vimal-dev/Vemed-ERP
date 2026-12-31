@@ -10,7 +10,7 @@ namespace VemedERP.Api.Controllers;
 
 [ApiController]
 [Route("api/admin/users")]
-[Authorize(Roles = VemedRoles.Admin)]
+[Authorize(Roles = VemedRoles.AdminAccess)]
 [AutoValidateAntiforgeryToken]
 public sealed class AdminUsersController(
     UserManager<IdentityUser> users,
@@ -18,7 +18,7 @@ public sealed class AdminUsersController(
     VemedDbContext db) : ControllerBase
 {
     private static readonly string[] AllowedRoles =
-        [VemedRoles.Employee, VemedRoles.HR, VemedRoles.Management, VemedRoles.Admin];
+        [VemedRoles.Employee, VemedRoles.HR, VemedRoles.Management, VemedRoles.Admin, VemedRoles.SuperAdmin];
 
     [HttpGet]
     public async Task<IActionResult> List(CancellationToken ct)
@@ -50,7 +50,7 @@ public sealed class AdminUsersController(
         if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(request.Password))
             return BadRequest(new { message = "Email and temporary password are required." });
         if (string.IsNullOrWhiteSpace(role) || !AllowedRoles.Contains(role, StringComparer.Ordinal))
-            return BadRequest(new { message = "Select a valid role: Employee, HR, Management or Admin." });
+            return BadRequest(new { message = "Select a valid role: Employee, HR, Management, Admin or SuperAdmin." });
         if (await users.FindByEmailAsync(email) is not null)
             return Conflict(new { message = "An account with this email already exists." });
 
@@ -113,9 +113,9 @@ public sealed class AdminUsersController(
         var user = await users.FindByIdAsync(id);
         if (user is null) return NotFound();
         var currentRoles = await users.GetRolesAsync(user);
-        if (currentRoles.Contains(VemedRoles.Admin) && newRole != VemedRoles.Admin &&
-            await users.GetUsersInRoleAsync(VemedRoles.Admin) is { Count: <= 1 })
-            return Conflict(new { message = "The last Admin account cannot be demoted." });
+        if (currentRoles.Contains(VemedRoles.SuperAdmin) && newRole != VemedRoles.SuperAdmin &&
+            await users.GetUsersInRoleAsync(VemedRoles.SuperAdmin) is { Count: <= 1 })
+            return Conflict(new { message = "The last Super Admin account cannot be demoted." });
 
         if (newRole == VemedRoles.Employee)
         {
@@ -142,11 +142,11 @@ public sealed class AdminUsersController(
         if (User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value == id && !request.IsActive)
             return Conflict(new { message = "You cannot deactivate your own Admin account." });
 
-        if (!request.IsActive && (await users.GetRolesAsync(user)).Contains(VemedRoles.Admin))
+        if (!request.IsActive && (await users.GetRolesAsync(user)).Contains(VemedRoles.SuperAdmin))
         {
-            var admins = await users.GetUsersInRoleAsync(VemedRoles.Admin);
+            var admins = await users.GetUsersInRoleAsync(VemedRoles.SuperAdmin);
             var activeAdmins = admins.Count(x => !x.LockoutEnd.HasValue || x.LockoutEnd.Value <= DateTimeOffset.UtcNow);
-            if (activeAdmins <= 1) return Conflict(new { message = "The last active Admin account cannot be deactivated." });
+            if (activeAdmins <= 1) return Conflict(new { message = "The last active Super Admin account cannot be deactivated." });
         }
 
         user.LockoutEnabled = true;
