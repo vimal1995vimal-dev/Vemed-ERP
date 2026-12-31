@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using VemedERP.Api.Data;
@@ -12,7 +13,7 @@ namespace VemedERP.Api.Controllers;
 [Route("api/leave")]
 [Authorize]
 [AutoValidateAntiforgeryToken]
-public sealed class LeaveController(VemedDbContext db) : ControllerBase
+public sealed class LeaveController(VemedDbContext db, UserManager<IdentityUser> users) : ControllerBase
 {
     private static readonly string[] AllowedLeaveTypes = ["Annual", "Sick", "Unpaid", "Other"];
 
@@ -75,6 +76,17 @@ public sealed class LeaveController(VemedDbContext db) : ControllerBase
             RequestedUtc = DateTime.UtcNow
         };
         db.LeaveRequests.Add(leave);
+        var reviewerIds = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var role in new[] { VemedRoles.HR, VemedRoles.Management, VemedRoles.Admin })
+            foreach (var reviewer in await users.GetUsersInRoleAsync(role))
+                reviewerIds.Add(reviewer.Id);
+        foreach (var reviewerId in reviewerIds)
+            db.UserNotifications.Add(new UserNotification
+            {
+                UserId = reviewerId, Title = "Leave request submitted",
+                Message = employee.FullName + " (" + employee.EmployeeCode + ") submitted a " + leaveType + " leave request.",
+                Link = "/leave", CreatedUtc = DateTime.UtcNow
+            });
         await db.SaveChangesAsync(ct);
         return Created($"/api/leave/mine", new { leave.Id, leave.Status, leave.StartDate, leave.EndDate });
     }
@@ -121,6 +133,16 @@ public sealed class LeaveController(VemedDbContext db) : ControllerBase
         leave.ReviewedByUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         leave.ReviewedUtc = DateTime.UtcNow;
         leave.ReviewerComment = string.IsNullOrWhiteSpace(request.Comment) ? null : request.Comment.Trim();
+        var employeeUserId = await db.Employees.Where(x => x.Id == leave.EmployeeId)
+            .Select(x => x.UserId).SingleOrDefaultAsync(ct);
+        if (!string.IsNullOrWhiteSpace(employeeUserId))
+            db.UserNotifications.Add(new UserNotification
+            {
+                UserId = employeeUserId, Title = "Leave request " + decision.ToLowerInvariant(),
+                Message = "Your " + leave.LeaveType + " leave request for " + leave.StartDate.ToString("yyyy-MM-dd") +
+                    " to " + leave.EndDate.ToString("yyyy-MM-dd") + " was " + decision.ToLowerInvariant() + ".",
+                Link = "/leave", CreatedUtc = DateTime.UtcNow
+            });
         await db.SaveChangesAsync(ct);
         return Ok(new { leave.Id, leave.Status, leave.ReviewedUtc });
     }
