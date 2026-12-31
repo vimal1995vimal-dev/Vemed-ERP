@@ -877,6 +877,31 @@ function ChangePassword({ csrfToken }) {
   </section>;
 }
 
+function ModuleWorkspace({session,csrfToken}) {
+  const [active,setActive]=useState('dashboard');
+  useEffect(()=>{
+    const handler=event=>setActive(event.detail);
+    window.addEventListener('vemed-module-change',handler);
+    return ()=>window.removeEventListener('vemed-module-change',handler);
+  },[]);
+  const roles=session.roles||[];
+  if(active==='dashboard') return <><HrDashboard/><section className="modules">{[['Employee Master','Employee records and import'],['Attendance','Daily register and biometric punches'],['Leave Management','Employee and approval workflow'],['Monthly Payroll','Salary, attendance review and approvals'],['Reports','HR and payroll insights'],['eSSL Integration','Biometric device connection']].map(([title,desc])=><article key={title}><h2>{title}</h2><p>{desc}</p></article>)}</section></>;
+  if(active==='employees') return <EmployeeImport csrfToken={csrfToken}/>;
+  if(active==='hr') return <HrDashboard/>;
+  if(active==='attendance') return roles.includes('Employee')&&!roles.some(x=>['HR','Management','Admin'].includes(x))?<AttendanceEmployee/>:<AttendanceAdmin csrfToken={csrfToken}/>;
+  if(active==='shifts') return <ShiftManagement csrfToken={csrfToken}/>;
+  if(active==='payroll') return <PayrollWorkspace csrfToken={csrfToken} roles={roles}/>;
+  if(active==='leave') return <EmployeeLeave csrfToken={csrfToken}/>;
+  if(active==='leave-approvals') return <LeaveApprovals csrfToken={csrfToken}/>;
+  if(active==='profile') return <><EmployeeSelfService csrfToken={csrfToken}/><EmployeeFamily csrfToken={csrfToken}/></>;
+  if(active==='bank') return <EmployeeBankDetails csrfToken={csrfToken}/>;
+  if(active==='documents') return <EmployeeDocuments csrfToken={csrfToken} roles={roles}/>;
+  if(active==='notifications') return <NotificationInbox csrfToken={csrfToken}/>;
+  if(active==='users') return <AdminUsers csrfToken={csrfToken}/>;
+  if(active==='security') return <ChangePassword csrfToken={csrfToken}/>;
+  return null;
+}
+
 function App() {
   const [session, setSession] = useState(null);
   const [csrfToken, setCsrfToken] = useState('');
@@ -913,23 +938,27 @@ function App() {
         <p>Role: {(session.roles || []).join(', ') || 'No role assigned'}</p>
         <button type="button" onClick={logout}>Sign out</button>
       </section>
-      {session.roles?.some(role => role === 'HR' || role === 'Admin') && <EmployeeImport csrfToken={csrfToken} />}
-      {session.roles?.some(role => ['HR','Management','Admin'].includes(role)) && <HrDashboard />}
-      {session.roles?.includes('Admin') && <AdminUsers csrfToken={csrfToken} />}
-      <ChangePassword csrfToken={csrfToken} />
-      <NotificationInbox csrfToken={csrfToken} />
-      {session.roles?.includes('Employee') && <EmployeeLeave csrfToken={csrfToken} />}
-      {session.roles?.some(role => ['HR', 'Management', 'Admin'].includes(role)) && <LeaveApprovals csrfToken={csrfToken} />}
-      {session.roles?.includes('Employee') && <EmployeeSelfService csrfToken={csrfToken} />}
-      {session.roles?.includes('Employee') && <EmployeeFamily csrfToken={csrfToken} />}
-      {session.roles?.includes('Employee') && <EmployeeBankDetails csrfToken={csrfToken} />}
-      {session.roles?.some(role => ['Employee','HR','Management','Admin'].includes(role)) && <EmployeeDocuments csrfToken={csrfToken} roles={session.roles || []} />}
-      {session.roles?.includes('Employee') && <AttendanceEmployee />}
-      {session.roles?.some(role => ['HR', 'Management', 'Admin'].includes(role)) && <AttendanceAdmin csrfToken={csrfToken} />}
-      {session.roles?.some(role => ['HR', 'Admin'].includes(role)) && <ShiftManagement csrfToken={csrfToken} />}
-      {session.roles?.some(role => ['Employee','HR','Management','Admin'].includes(role)) && <PayrollWorkspace csrfToken={csrfToken} roles={session.roles || []} />}
-      <section className="modules">{[['01','Employee Master','Employee records and self-service'],['02','Attendance','Manual and biometric attendance'],['03','Leave Management','Employee → Manager → HR'],['04','Monthly Payroll','HR review → Management approval'],['05','Reports','Dashboards and payroll reports'],['06','eSSL Integration','Device integration pending exact model and SDK']].map(([n,title,desc]) =>
-        <article key={n}><small>{n}</small><h2>{title}</h2><p>{desc}</p></article>)}</section>
+      <section className="workspace-nav">
+        <div><p className="eyebrow">WORKSPACE NAVIGATION</p><h2>Vemed ERP modules</h2><p>Select a module to open its workspace.</p></div>
+        <label htmlFor="module-select">Go to module</label>
+        <select id="module-select" defaultValue="dashboard" onChange={event => window.dispatchEvent(new CustomEvent('vemed-module-change',{detail:event.target.value}))}>
+          <option value="dashboard">Dashboard overview</option>
+          {session.roles?.some(role => ['HR','Admin'].includes(role)) && <option value="employees">Employee Master & Import</option>}
+          {session.roles?.some(role => ['HR','Management','Admin'].includes(role)) && <option value="hr">HR Dashboard</option>}
+          {session.roles?.some(role => ['HR','Management','Admin'].includes(role)) && <option value="attendance">Attendance Register</option>}
+          {session.roles?.some(role => ['HR','Admin'].includes(role)) && <option value="shifts">Shift Management</option>}
+          <option value="payroll">Monthly Payroll</option>
+          {session.roles?.includes('Employee') && <option value="leave">My Leave</option>}
+          {session.roles?.some(role => ['HR','Management','Admin'].includes(role)) && <option value="leave-approvals">Leave Approvals</option>}
+          {session.roles?.includes('Employee') && <option value="profile">My Profile & Family</option>}
+          {session.roles?.includes('Employee') && <option value="bank">Bank Details</option>}
+          <option value="documents">Employee Documents</option>
+          <option value="notifications">Notifications</option>
+          {session.roles?.includes('Admin') && <option value="users">User & Role Management</option>}
+          <option value="security">Account Security</option>
+        </select>
+      </section>
+      <ModuleWorkspace session={session} csrfToken={csrfToken} />
     </> : <><Login onLogin={(data, token) => { setSession(data); setCsrfToken(token); setSessionError(''); }} />
       {sessionError && <p className="message error" role="alert">{sessionError}</p>}<FirstAdminSetup /></>}
     <footer><span>© Vemed Pharmaceuticals · Vemed ERP</span><span>Plot No. C-217/218, GIDC Estate Saykha, Bharuch-392140, Gujarat, India</span><span><a href="mailto:info@vemedpharmaceuticals.com">info@vemedpharmaceuticals.com</a> · +91 99789 99086 · +91 98982 37848</span><span><a href="https://www.vemedpharmaceuticals.com/" target="_blank" rel="noreferrer">Company website</a></span></footer>
