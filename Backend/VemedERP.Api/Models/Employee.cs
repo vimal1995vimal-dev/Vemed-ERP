@@ -5,6 +5,7 @@ public sealed class Employee
     public int Id { get; set; }
     public required string EmployeeCode { get; set; }
     public required string FullName { get; set; }
+    public string? UserId { get; set; }
     public string? Department { get; set; }
     public string? Designation { get; set; }
     public string? EmploymentType { get; set; }
