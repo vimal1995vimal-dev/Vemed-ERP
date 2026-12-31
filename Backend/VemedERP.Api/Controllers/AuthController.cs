@@ -100,7 +100,7 @@ public sealed class AuthController(
         if (!created.Succeeded)
             return BadRequest(new { errors = created.Errors.Select(x => x.Description) });
 
-        foreach (var roleName in new[] { VemedRoles.Admin, VemedRoles.HR, VemedRoles.Management, VemedRoles.Employee })
+        foreach (var roleName in new[] { VemedRoles.SuperAdmin, VemedRoles.Admin, VemedRoles.HR, VemedRoles.Management, VemedRoles.Employee })
         {
             if (!await roles.RoleExistsAsync(roleName))
             {
@@ -110,11 +110,11 @@ public sealed class AuthController(
             }
         }
 
-        var assigned = await users.AddToRoleAsync(user, VemedRoles.Admin);
+        var assigned = await users.AddToRoleAsync(user, VemedRoles.SuperAdmin);
         if (!assigned.Succeeded)
             return StatusCode(StatusCodes.Status500InternalServerError, new { message = "Admin created, but Admin role assignment failed.", errors = assigned.Errors.Select(x => x.Description) });
 
-        return Created("/api/auth/me", new { message = "Initial Admin account created. Remove Bootstrap:Token from server configuration immediately." });
+        return Created("/api/auth/me", new { message = "Initial Super Admin account created. Remove Bootstrap:Token from server configuration immediately." });
     }
 }
 
