@@ -1,0 +1,46 @@
+name: Generate Initial EF Migration
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  migration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restore API
+        run: dotnet restore Backend/VemedERP.Api/VemedERP.Api.csproj
+
+      - name: Install EF CLI
+        run: dotnet tool install --global dotnet-ef --version 8.0.11
+
+      - name: Generate reviewed migration source
+        shell: bash
+        run: |
+          if find Backend/VemedERP.Api/Migrations -maxdepth 1 -name '*InitialVemedSchema*.cs' -print -quit 2>/dev/null | grep -q .; then
+            echo "Initial migration already exists; refusing to overwrite."
+            exit 1
+          fi
+          dotnet ef migrations add InitialVemedSchema \
+            --project Backend/VemedERP.Api \
+            --startup-project Backend/VemedERP.Api \
+            --output-dir Migrations
+
+      - name: Commit migration source
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Backend/VemedERP.Api/Migrations
+          git commit -m "Add initial EF Core schema migration"
+          git push origin HEAD:main
