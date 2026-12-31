@@ -671,7 +671,7 @@ function EmployeeDocuments({ csrfToken, roles }) {
   const [error,setError]=useState('');
   const [message,setMessage]=useState('');
   const employee=roles.includes('Employee');
-  const reviewer=roles.some(x=>['HR','Management','Admin'].includes(x));
+  const reviewer=roles.some(x=>['HR','Admin'].includes(x));
   async function load(){
     const calls=[];
     if(employee) calls.push(fetch(`${apiBase}/api/self-service/documents`,{credentials:'include'}));
@@ -706,7 +706,7 @@ function EmployeeDocuments({ csrfToken, roles }) {
     {employee&&<><h3>My uploads</h3>{items.map(x=><article key={x.id}><strong>{x.documentType} · {x.originalFileName}</strong><p>{x.scanStatus} · {(x.sizeBytes/1024).toFixed(0)} KB</p>
       {x.scanStatus==='Clean'&&<a href={`${apiBase}/api/self-service/documents/${x.id}/download`}>Download cleared document</a>}</article>)}</>}
     {reviewer&&<><h3>HR / Management review queue</h3>{queue.map(x=><article key={x.id}><strong>{x.employeeCode} — {x.fullName}</strong><p>{x.documentType} · {x.originalFileName}</p>
-      <small>Perform malware scan using the approved endpoint tool before marking Clean.</small>
+      <a href={`${apiBase}/api/self-service/documents/${x.id}/quarantine`}>Download quarantined file for malware scan</a><small>Only mark Clean after a successful scan with the approved endpoint protection tool.</small>
       <div className="leave-actions"><button type="button" onClick={()=>review(x,'Clean')}>Mark Clean</button><button type="button" onClick={()=>review(x,'Rejected')}>Reject</button></div></article>)}</>}
   </section>;
 }
