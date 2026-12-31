@@ -480,7 +480,27 @@ function ShiftManagement({ csrfToken }) {
       fetch(`${apiBase}/api/employees?pageSize=200`, { credentials: 'include' })
     ]);
     if (!sr.ok || !er.ok) throw new Error('Could not load shifts or employees.');
-    const s = await sr.json(); const employeePage = await er.json(); const e = employeePage.items || [];
+    let s = await sr.json(); const employeePage = await er.json(); const e = employeePage.items || [];
+    // Ensure the company-provided shift master exists without overwriting existing shifts.
+    const defaults = [
+      { name: 'G', startTime: '09:00', endTime: '17:30' },
+      { name: 'A', startTime: '07:00', endTime: '15:15' },
+      { name: 'B', startTime: '15:00', endTime: '23:15' },
+      { name: 'C', startTime: '23:00', endTime: '07:15' },
+      { name: 'M', startTime: '07:00', endTime: '19:00' },
+      { name: 'E', startTime: '19:00', endTime: '07:00' }
+    ];
+    const existing = new Set(s.map(item => String(item.name || '').trim().toUpperCase()));
+    for (const item of defaults) {
+      if (!existing.has(item.name)) {
+        await post('/api/shifts', { ...item, breakMinutes: 0, graceMinutes: 0 });
+      }
+    }
+    if (defaults.some(item => !existing.has(item.name))) {
+      const refreshed = await fetch(`${apiBase}/api/shifts`, { credentials: 'include' });
+      if (!refreshed.ok) throw new Error('Could not refresh the default shift master.');
+      s = await refreshed.json();
+    }
     setShifts(s); setEmployees(e);
     if (!shiftId && s.length) setShiftId(String(s[0].id));
     if (!employeeId && e.length) setEmployeeId(String(e[0].id));
