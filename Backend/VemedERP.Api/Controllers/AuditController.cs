@@ -8,7 +8,7 @@ namespace VemedERP.Api.Controllers;
 
 [ApiController]
 [Route("api/admin/audit")]
-[Authorize(Roles = VemedRoles.Admin)]
+[Authorize(Roles = VemedRoles.AdminAccess)]
 public sealed class AuditController(VemedDbContext db) : ControllerBase
 {
     [HttpGet]
