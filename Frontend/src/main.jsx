@@ -493,11 +493,13 @@ function PayrollWorkspace({ csrfToken, roles }) {
   const [hra, setHra] = useState('0');
   const [allowances, setAllowances] = useState('0');
   const [fixedDeductions, setFixedDeductions] = useState('0');
-  const [payableDays, setPayableDays] = useState('30');
-  const [pf, setPf] = useState('0');
-  const [esi, setEsi] = useState('0');
-  const [pt, setPt] = useState('0');
-  const [tds, setTds] = useState('0');
+  const [payrollInputs, setPayrollInputs] = useState({});
+  function updatePayrollInput(id, field, value) {
+    setPayrollInputs(current => ({
+      ...current,
+      [id]: { payableDays: String(new Date(year, month, 0).getDate()), pf: '0', esi: '0', pt: '0', tds: '0', ...(current[id] || {}), [field]: value }
+    }));
+  }
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const isEmployee = roles.includes('Employee');
@@ -517,6 +519,14 @@ function PayrollWorkspace({ csrfToken, roles }) {
       ]);
       if (!er.ok || !pr.ok) throw new Error('Could not load payroll register.');
       const employeePage = await er.json(); const e = employeePage.items || []; setEmployees(e); setEntries(await pr.json());
+      const monthDays = new Date(year, month, 0).getDate();
+      setPayrollInputs(current => {
+        const next = { ...current };
+        e.filter(item => item.isActive).forEach(item => {
+          next[item.id] = { payableDays: String(monthDays), pf: '0', esi: '0', pt: '0', tds: '0', ...(current[item.id] || {}) };
+        });
+        return next;
+      });
       if (!employeeId && e.length) setEmployeeId(String(e[0].id));
     }
   }
@@ -536,7 +546,11 @@ function PayrollWorkspace({ csrfToken, roles }) {
   async function generate(event) {
     event.preventDefault();setError('');setMessage('');
     try {
-      const items=employees.filter(e=>e.isActive).map(e=>({employeeId:e.id,payableDays:Number(payableDays),pfDeduction:Number(pf),esiDeduction:Number(esi),professionalTax:Number(pt),tdsDeduction:Number(tds)}));
+      const items=employees.filter(e=>e.isActive).map(e=>{
+        const input = payrollInputs[e.id] || {};
+        return { employeeId:e.id, payableDays:Number(input.payableDays), pfDeduction:Number(input.pf),
+          esiDeduction:Number(input.esi), professionalTax:Number(input.pt), tdsDeduction:Number(input.tds) };
+      });
       const d=await send(`/api/payroll/${year}/${month}/generate`,{items});
       setMessage(`Created ${d.created} draft payroll entries. Please review every amount.`);await load();
     } catch(e){setError(e.message);}
@@ -562,14 +576,21 @@ function PayrollWorkspace({ csrfToken, roles }) {
       <form onSubmit={generate}><h3>Generate monthly draft</h3>
         <label>Year</label><input type="number" min="2000" max="2100" value={year} onChange={e=>setYear(Number(e.target.value))}/>
         <label>Month (1–12)</label><input type="number" min="1" max="12" value={month} onChange={e=>setMonth(Number(e.target.value))}/>
-        <label>Payable days per employee (initial common value)</label><input type="number" min="0" max="31" step="0.5" value={payableDays} onChange={e=>setPayableDays(e.target.value)}/>
-        <label>PF deduction per employee</label><input type="number" min="0" step="0.01" value={pf} onChange={e=>setPf(e.target.value)}/>
-        <label>ESI deduction per employee</label><input type="number" min="0" step="0.01" value={esi} onChange={e=>setEsi(e.target.value)}/>
-        <label>Professional tax per employee</label><input type="number" min="0" step="0.01" value={pt} onChange={e=>setPt(e.target.value)}/>
-        <label>TDS per employee</label><input type="number" min="0" step="0.01" value={tds} onChange={e=>setTds(e.target.value)}/>
-        <button type="submit" disabled={!employees.length}>Generate draft for active employees</button>
+        <p>Enter payable days and deductions separately for each employee. Defaults are full calendar-month days and zero deductions.</p>
+        {employees.filter(e=>e.isActive).map(e => {
+          const input = payrollInputs[e.id] || { payableDays: String(new Date(year, month, 0).getDate()), pf:'0', esi:'0', pt:'0', tds:'0' };
+          return <article key={e.id} className="payroll-input-row">
+            <strong>{e.employeeCode} — {e.fullName}</strong>
+            <label>Payable days</label><input aria-label={e.employeeCode + ' payable days'} type="number" min="0" max={new Date(year, month, 0).getDate()} step="0.5" value={input.payableDays} onChange={event=>updatePayrollInput(e.id,'payableDays',event.target.value)}/>
+            <label>PF</label><input aria-label={e.employeeCode + ' PF'} type="number" min="0" step="0.01" value={input.pf} onChange={event=>updatePayrollInput(e.id,'pf',event.target.value)}/>
+            <label>ESI</label><input aria-label={e.employeeCode + ' ESI'} type="number" min="0" step="0.01" value={input.esi} onChange={event=>updatePayrollInput(e.id,'esi',event.target.value)}/>
+            <label>Professional tax</label><input aria-label={e.employeeCode + ' professional tax'} type="number" min="0" step="0.01" value={input.pt} onChange={event=>updatePayrollInput(e.id,'pt',event.target.value)}/>
+            <label>TDS</label><input aria-label={e.employeeCode + ' TDS'} type="number" min="0" step="0.01" value={input.tds} onChange={event=>updatePayrollInput(e.id,'tds',event.target.value)}/>
+          </article>;
+        })}
+        <button type="submit" disabled={!employees.some(e=>e.isActive)}>Generate draft for active employees</button>
       </form>
-      <small>Generation currently uses one common payable-days and deduction input for all active employees. Review and correct the amounts outside this screen before using payroll. Statutory deductions are manual inputs, not automatic legal calculations.</small>
+      <small>PF, ESI, professional tax and TDS remain manual values. Validate statutory eligibility and rates with your payroll accountant before approval; this screen does not calculate legal deductions automatically.</small>
     </>}
     {(canManage || canApprove) && <><h3>Payroll register {month}/{year}</h3>{entries.map(p=><article key={p.id}>
       <strong>{p.employeeCode} — {p.fullName}</strong><p>Gross ₹{p.grossPay} · Deduction ₹{p.totalDeductions} · Net ₹{p.netPay} · {p.status}</p>
