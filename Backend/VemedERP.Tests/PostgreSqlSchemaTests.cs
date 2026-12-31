@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using VemedERP.Api.Data;
+using Xunit;
 
 namespace VemedERP.Tests;
 
