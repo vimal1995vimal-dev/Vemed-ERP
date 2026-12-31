@@ -325,7 +325,9 @@ function EmployeeLeave({ csrfToken }) {
     <form onSubmit={apply}>
       <label htmlFor="leave-type">Leave type</label>
       <select id="leave-type" value={leaveType} onChange={e => setLeaveType(e.target.value)}>
-        <option>Annual</option><option>Sick</option><option>Unpaid</option><option>Other</option>
+        <option value="PL">PL — Privilege Leave</option><option value="CL">CL — Casual Leave</option>
+        <option value="SL">SL — Sick Leave</option><option value="C-off">C-off — Compensatory Off</option>
+        <option value="LWP">LWP — Leave Without Pay</option>
       </select>
       <label htmlFor="leave-start">Start date</label>
       <input id="leave-start" type="date" required value={startDate} onChange={e => setStartDate(e.target.value)} />
