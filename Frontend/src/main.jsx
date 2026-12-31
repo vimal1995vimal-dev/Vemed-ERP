@@ -866,7 +866,7 @@ function App() {
         <article key={n}><small>{n}</small><h2>{title}</h2><p>{desc}</p></article>)}</section>
     </> : <><Login onLogin={(data, token) => { setSession(data); setCsrfToken(token); setSessionError(''); }} />
       {sessionError && <p className="message error" role="alert">{sessionError}</p>}</>}
-    <footer>Vemed ERP · Secure development foundation · Not production ready</footer>
+    <footer>Vemed ERP · People, attendance and payroll management</footer>
   </main>;
 }
 
