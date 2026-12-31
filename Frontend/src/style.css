@@ -46,3 +46,27 @@ footer{margin-top:30px;border-top:1px solid #dce5ed;padding:20px 2px;color:#8190
 a{color:#087f83;font-weight:600}
 @media(max-width:700px){.shell{padding:18px 14px 38px}header{align-items:flex-start;flex-direction:column;gap:5px;padding-bottom:18px;margin-bottom:20px}.hero{padding:32px 24px;border-radius:20px}.import-panel{grid-template-columns:1fr;padding:20px;margin:16px 0;gap:18px}.modules{grid-template-columns:1fr 1fr}.modules article{padding:17px}.user-list article{grid-template-columns:1fr}}
 @media(max-width:420px){.modules{grid-template-columns:1fr}.hero h1{font-size:29px}}
+
+
+/* Vemed Pharmaceuticals corporate identity */
+:root{--vemed-navy:#173653;--vemed-blue:#244f70;--vemed-teal:#159c99;--vemed-mint:#e7f4f1;--vemed-ink:#20384a;--vemed-muted:#718394}
+.brand{display:flex;align-items:center;gap:11px;letter-spacing:0;color:var(--vemed-navy)}
+.brand img{width:42px;height:42px;object-fit:contain;display:block}
+.brand .brand-copy{display:flex;flex-direction:column;gap:1px}
+.brand .brand-copy strong{font-family:Manrope,sans-serif;font-size:21px;line-height:1.05;letter-spacing:1.8px;color:var(--vemed-navy)}
+.brand .brand-copy em{font-style:normal;font-size:9px;font-weight:800;letter-spacing:1.45px;color:var(--vemed-blue)}
+.brand .brand-copy small{font-size:9px;font-weight:800;letter-spacing:2px;color:var(--vemed-teal)}
+.hero{background:linear-gradient(120deg,#173653 0%,#244f70 58%,#168f91 100%)}
+.eyebrow,.modules small{color:var(--vemed-teal)}
+.import-panel button,.hero button{background:linear-gradient(110deg,#173f5d,#159c99)}
+.import-panel input:focus,.import-panel select:focus,.import-panel textarea:focus{border-color:var(--vemed-teal);box-shadow:0 0 0 3px #159c9920}
+.import-panel input[type=checkbox]{accent-color:var(--vemed-teal)}
+.modules small{background:#e5f3f1}
+.metric-grid article strong,a{color:#147f80}
+.company-contact{display:grid;gap:5px;margin-top:18px;padding-top:16px;border-top:1px solid #e5ebf1;color:#718293;font-size:12px;line-height:1.6}
+.company-contact strong{color:#24465e}
+.company-contact a{color:#147f80;text-decoration:none}
+.company-contact a:hover{text-decoration:underline}
+footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;line-height:1.7}
+footer a{color:#147f80;text-decoration:none}
+@media(max-width:600px){.brand img{width:36px;height:36px}.brand .brand-copy strong{font-size:19px}}
