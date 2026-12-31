@@ -180,6 +180,60 @@ function AdminUsers({ csrfToken }) {
   </section>;
 }
 
+
+function EmployeeSelfService({ csrfToken }) {
+  const [profile, setProfile] = useState(null);
+  const [phone, setPhone] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+
+  useEffect(() => {
+    let alive = true;
+    fetch(`${apiBase}/api/self-service/profile`, { credentials: 'include' })
+      .then(async response => {
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.message || 'Could not load your employee profile.');
+        if (alive) { setProfile(data); setPhone(data.phone || ''); }
+      })
+      .catch(e => { if (alive) setError(e.message); });
+    return () => { alive = false; };
+  }, []);
+
+  async function save(event) {
+    event.preventDefault(); setBusy(true); setError(''); setMessage('');
+    try {
+      const response = await fetch(`${apiBase}/api/self-service/profile/contact`, {
+        method: 'PUT', credentials: 'include',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
+        body: JSON.stringify({ phone })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.message || 'Could not save contact details.');
+      setMessage(data.message || 'Contact details updated.');
+      setProfile(current => current ? { ...current, phone: data.phone } : current);
+    } catch (e) { setError(e.message); }
+    finally { setBusy(false); }
+  }
+
+  return <section className="import-panel">
+    <div><p className="eyebrow">EMPLOYEE SELF-SERVICE</p><h2>My employee profile</h2>
+      {profile ? <><p><strong>{profile.fullName}</strong> · {profile.employeeCode}</p>
+        <p>{profile.department || 'Department not set'} · {profile.designation || 'Designation not set'}</p>
+        <p>Employment: {profile.employmentType || 'Not specified'} · Joined: {profile.joiningDate || 'Not specified'}</p>
+        <p>Email: {profile.email || 'Not specified'}</p></> : <p>Your profile information will appear here once HR links your account to Employee Master.</p>}
+    </div>
+    <form onSubmit={save}>
+      <label htmlFor="self-phone">Contact phone</label>
+      <input id="self-phone" type="tel" maxLength="30" value={phone} onChange={e => setPhone(e.target.value)} disabled={!profile} />
+      <button type="submit" disabled={!profile || busy}>{busy ? 'Saving…' : 'Update contact details'}</button>
+    </form>
+    {error && <p className="message error" role="alert">{error}</p>}
+    {message && <p className="message success" role="status">{message}</p>}
+    <small>Only your own linked Employee Master profile is accessible. Bank and identity documents are not collected in this screen.</small>
+  </section>;
+}
+
 function App() {
   const [session, setSession] = useState(null);
   const [csrfToken, setCsrfToken] = useState('');
@@ -218,6 +272,7 @@ function App() {
       </section>
       {session.roles?.some(role => role === 'HR' || role === 'Admin') && <EmployeeImport csrfToken={csrfToken} />}
       {session.roles?.includes('Admin') && <AdminUsers csrfToken={csrfToken} />}
+      {session.roles?.includes('Employee') && <EmployeeSelfService csrfToken={csrfToken} />}
       <section className="modules">{[['01','Employee Master','Employee records and self-service'],['02','Attendance','Manual and biometric attendance'],['03','Leave Management','Employee → Manager → HR'],['04','Monthly Payroll','HR review → Management approval'],['05','Reports','Dashboards and payroll reports'],['06','eSSL Integration','Device integration pending exact model and SDK']].map(([n,title,desc]) =>
         <article key={n}><small>{n}</small><h2>{title}</h2><p>{desc}</p></article>)}</section>
     </> : <><Login onLogin={(data, token) => { setSession(data); setCsrfToken(token); setSessionError(''); }} />
