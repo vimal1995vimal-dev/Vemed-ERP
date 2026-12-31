@@ -339,6 +339,143 @@ function LeaveApprovals({ csrfToken }) {
   </section>;
 }
 
+
+function AttendanceEmployee() {
+  const [items, setItems] = useState([]);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    fetch(`${apiBase}/api/attendance/mine`, { credentials: 'include' })
+      .then(async r => { const d = await r.json().catch(() => []); if (!r.ok) throw new Error(d.message || 'Attendance unavailable.'); setItems(d); })
+      .catch(e => setError(e.message));
+  }, []);
+  return <section className="import-panel leave-list"><p className="eyebrow">ATTENDANCE</p><h2>My attendance</h2>
+    {error && <p className="message error">{error}</p>}
+    {items.map(x => <article key={x.id}><strong>{x.attendanceDate} · {x.status}</strong><p>{x.inTime || '—'} to {x.outTime || '—'} · {x.source}</p></article>)}
+    {!error && items.length === 0 && <p>No attendance records found for the recent period.</p>}
+  </section>;
+}
+
+function AttendanceAdmin({ csrfToken }) {
+  const [employees, setEmployees] = useState([]);
+  const [items, setItems] = useState([]);
+  const [employeeId, setEmployeeId] = useState('');
+  const [date, setDate] = useState(new Date().toISOString().slice(0,10));
+  const [status, setStatus] = useState('Present');
+  const [inTime, setInTime] = useState('09:00');
+  const [outTime, setOutTime] = useState('18:00');
+  const [note, setNote] = useState('');
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+  async function load() {
+    const [er, ar] = await Promise.all([
+      fetch(`${apiBase}/api/employees`, { credentials: 'include' }),
+      fetch(`${apiBase}/api/attendance?date=${date}`, { credentials: 'include' })
+    ]);
+    if (!er.ok || !ar.ok) throw new Error('Could not load employees or attendance.');
+    const e = await er.json(); const a = await ar.json();
+    setEmployees(e); setItems(a.items || []);
+    if (!employeeId && e.length) setEmployeeId(String(e[0].id));
+  }
+  useEffect(() => { load().catch(e => setError(e.message)); }, [date]);
+  async function save(event) {
+    event.preventDefault(); setError(''); setMessage('');
+    try {
+      const response = await fetch(`${apiBase}/api/attendance/${employeeId}/${date}`, {
+        method: 'PUT', credentials: 'include',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
+        body: JSON.stringify({ status, inTime: ['Absent','Leave','Holiday','WeeklyOff'].includes(status) ? null : inTime || null,
+          outTime: ['Absent','Leave','Holiday','WeeklyOff'].includes(status) ? null : outTime || null, note })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.message || 'Attendance save failed.');
+      setMessage('Attendance saved.'); await load();
+    } catch (e) { setError(e.message); }
+  }
+  return <section className="import-panel"><p className="eyebrow">HR ATTENDANCE REGISTER</p><h2>Daily attendance</h2>
+    <form onSubmit={save}>
+      <label htmlFor="att-date">Attendance date</label><input id="att-date" type="date" value={date} onChange={e => setDate(e.target.value)} required />
+      <label htmlFor="att-employee">Employee</label><select id="att-employee" value={employeeId} onChange={e => setEmployeeId(e.target.value)} required>
+        {employees.map(e => <option key={e.id} value={e.id}>{e.employeeCode} — {e.fullName}</option>)}</select>
+      <label htmlFor="att-status">Status</label><select id="att-status" value={status} onChange={e => setStatus(e.target.value)}>
+        <option>Present</option><option>Absent</option><option>HalfDay</option><option>Leave</option><option>Holiday</option><option>WeeklyOff</option>
+      </select>
+      {!['Absent','Leave','Holiday','WeeklyOff'].includes(status) && <>
+        <label htmlFor="att-in">In time</label><input id="att-in" type="time" value={inTime} onChange={e => setInTime(e.target.value)} />
+        <label htmlFor="att-out">Out time</label><input id="att-out" type="time" value={outTime} onChange={e => setOutTime(e.target.value)} />
+      </>}
+      <label htmlFor="att-note">Note</label><input id="att-note" maxLength="500" value={note} onChange={e => setNote(e.target.value)} />
+      <button type="submit" disabled={!employeeId}>Save attendance</button>
+    </form>
+    {error && <p className="message error">{error}</p>}{message && <p className="message success">{message}</p>}
+    <div className="leave-list"><h3>Records for {date}</h3>{items.map(x => <article key={x.id}>
+      <strong>{x.employeeCode} — {x.employeeName}</strong><p>{x.status} · {x.inTime || '—'} to {x.outTime || '—'}</p>
+    </article>)}</div>
+  </section>;
+}
+
+function ShiftManagement({ csrfToken }) {
+  const [shifts, setShifts] = useState([]);
+  const [employees, setEmployees] = useState([]);
+  const [name, setName] = useState('General');
+  const [start, setStart] = useState('09:00');
+  const [end, setEnd] = useState('18:00');
+  const [breakMinutes, setBreakMinutes] = useState('60');
+  const [graceMinutes, setGraceMinutes] = useState('10');
+  const [employeeId, setEmployeeId] = useState('');
+  const [shiftId, setShiftId] = useState('');
+  const [effectiveFrom, setEffectiveFrom] = useState(new Date().toISOString().slice(0,10));
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+  async function load() {
+    const [sr, er] = await Promise.all([
+      fetch(`${apiBase}/api/shifts`, { credentials: 'include' }),
+      fetch(`${apiBase}/api/employees`, { credentials: 'include' })
+    ]);
+    if (!sr.ok || !er.ok) throw new Error('Could not load shifts or employees.');
+    const s = await sr.json(); const e = await er.json();
+    setShifts(s); setEmployees(e);
+    if (!shiftId && s.length) setShiftId(String(s[0].id));
+    if (!employeeId && e.length) setEmployeeId(String(e[0].id));
+  }
+  useEffect(() => { load().catch(e => setError(e.message)); }, []);
+  async function post(url, body) {
+    const response = await fetch(`${apiBase}${url}`, { method: 'POST', credentials: 'include',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken }, body: JSON.stringify(body) });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.message || 'Operation failed.');
+    return data;
+  }
+  async function create(event) {
+    event.preventDefault(); setError(''); setMessage('');
+    try { await post('/api/shifts', { name, startTime: start, endTime: end, breakMinutes: Number(breakMinutes), graceMinutes: Number(graceMinutes) });
+      setMessage('Shift created.'); await load(); }
+    catch(e) { setError(e.message); }
+  }
+  async function assign(event) {
+    event.preventDefault(); setError(''); setMessage('');
+    try { await post('/api/shifts/assignments', { employeeId: Number(employeeId), workShiftId: Number(shiftId), effectiveFrom, effectiveTo: null });
+      setMessage('Shift assigned to employee.'); }
+    catch(e) { setError(e.message); }
+  }
+  return <section className="import-panel"><p className="eyebrow">SHIFT MANAGEMENT</p><h2>Work shifts</h2>
+    <form onSubmit={create}><h3>Create shift</h3>
+      <label htmlFor="shift-name">Shift name</label><input id="shift-name" value={name} onChange={e=>setName(e.target.value)} required />
+      <label htmlFor="shift-start">Start</label><input id="shift-start" type="time" value={start} onChange={e=>setStart(e.target.value)} required />
+      <label htmlFor="shift-end">End</label><input id="shift-end" type="time" value={end} onChange={e=>setEnd(e.target.value)} required />
+      <label htmlFor="shift-break">Break minutes</label><input id="shift-break" type="number" min="0" max="240" value={breakMinutes} onChange={e=>setBreakMinutes(e.target.value)} />
+      <label htmlFor="shift-grace">Grace minutes</label><input id="shift-grace" type="number" min="0" max="120" value={graceMinutes} onChange={e=>setGraceMinutes(e.target.value)} />
+      <button type="submit">Create shift</button>
+    </form>
+    <form onSubmit={assign}><h3>Assign shift</h3>
+      <label htmlFor="shift-employee">Employee</label><select id="shift-employee" value={employeeId} onChange={e=>setEmployeeId(e.target.value)}>{employees.map(e=><option key={e.id} value={e.id}>{e.employeeCode} — {e.fullName}</option>)}</select>
+      <label htmlFor="shift-choice">Shift</label><select id="shift-choice" value={shiftId} onChange={e=>setShiftId(e.target.value)}>{shifts.map(s=><option key={s.id} value={s.id}>{s.name} ({s.startTime}–{s.endTime})</option>)}</select>
+      <label htmlFor="shift-effective">Effective from</label><input id="shift-effective" type="date" value={effectiveFrom} onChange={e=>setEffectiveFrom(e.target.value)} required />
+      <button type="submit" disabled={!employeeId || !shiftId}>Assign shift</button>
+    </form>
+    {error && <p className="message error">{error}</p>}{message && <p className="message success">{message}</p>}
+  </section>;
+}
+
 function App() {
   const [session, setSession] = useState(null);
   const [csrfToken, setCsrfToken] = useState('');
@@ -380,6 +517,9 @@ function App() {
       {session.roles?.includes('Employee') && <EmployeeLeave csrfToken={csrfToken} />}
       {session.roles?.some(role => ['HR', 'Management', 'Admin'].includes(role)) && <LeaveApprovals csrfToken={csrfToken} />}
       {session.roles?.includes('Employee') && <EmployeeSelfService csrfToken={csrfToken} />}
+      {session.roles?.includes('Employee') && <AttendanceEmployee />}
+      {session.roles?.some(role => ['HR', 'Management', 'Admin'].includes(role)) && <AttendanceAdmin csrfToken={csrfToken} />}
+      {session.roles?.some(role => ['HR', 'Admin'].includes(role)) && <ShiftManagement csrfToken={csrfToken} />}
       <section className="modules">{[['01','Employee Master','Employee records and self-service'],['02','Attendance','Manual and biometric attendance'],['03','Leave Management','Employee → Manager → HR'],['04','Monthly Payroll','HR review → Management approval'],['05','Reports','Dashboards and payroll reports'],['06','eSSL Integration','Device integration pending exact model and SDK']].map(([n,title,desc]) =>
         <article key={n}><small>{n}</small><h2>{title}</h2><p>{desc}</p></article>)}</section>
     </> : <><Login onLogin={(data, token) => { setSession(data); setCsrfToken(token); setSessionError(''); }} />
