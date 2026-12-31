@@ -8,7 +8,6 @@ on:
       - 'Backend/VemedERP.Api/Data/VemedDbContext.cs'
       - 'Backend/VemedERP.Api/Data/VemedDbContextFactory.cs'
       - 'Backend/VemedERP.Api/VemedERP.Api.csproj'
-      - 'Backend/VemedERP.Api/Migrations/**'
   workflow_dispatch:
 
 permissions:
