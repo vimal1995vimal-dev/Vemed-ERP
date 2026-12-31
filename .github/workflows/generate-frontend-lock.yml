@@ -1,0 +1,39 @@
+name: Generate Frontend Lockfile
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'Frontend/package.json'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  lockfile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Generate npm lockfile
+        working-directory: Frontend
+        run: npm install --package-lock-only
+      - name: Commit lockfile
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Frontend/package-lock.json
+          if git diff --cached --quiet; then
+            echo "Lockfile already current."
+            exit 0
+          fi
+          git commit -m "Add pinned frontend npm lockfile"
+          git fetch origin main
+          git rebase origin/main
+          git push origin HEAD:main
