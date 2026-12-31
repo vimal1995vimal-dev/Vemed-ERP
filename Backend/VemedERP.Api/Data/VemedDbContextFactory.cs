@@ -7,8 +7,10 @@ public sealed class VemedDbContextFactory : IDesignTimeDbContextFactory<VemedDbC
 {
     public VemedDbContext CreateDbContext(string[] args)
     {
+        var connectionString = Environment.GetEnvironmentVariable("ConnectionStrings__VemedDb")
+            ?? "Host=localhost;Port=5432;Database=vemed_erp_design;Username=postgres;Password=design_time_only";
         var options = new DbContextOptionsBuilder<VemedDbContext>()
-            .UseSqlServer("Server=(localdb)\\MSSQLLocalDB;Database=VemedERP_DesignTime;Trusted_Connection=True;TrustServerCertificate=True")
+            .UseNpgsql(connectionString)
             .Options;
         return new VemedDbContext(options);
     }
