@@ -19,6 +19,8 @@ public sealed class VemedDbContext(DbContextOptions<VemedDbContext> options)
             entity.ToTable("Employees");
             entity.HasKey(x => x.Id);
             entity.HasIndex(x => x.EmployeeCode).IsUnique();
+            entity.HasIndex(x => x.UserId).IsUnique().HasFilter("[UserId] IS NOT NULL");
+            entity.Property(x => x.UserId).HasMaxLength(450);
             entity.Property(x => x.EmployeeCode).HasMaxLength(30).IsRequired();
             entity.Property(x => x.FullName).HasMaxLength(160).IsRequired();
             entity.Property(x => x.Department).HasMaxLength(100);
