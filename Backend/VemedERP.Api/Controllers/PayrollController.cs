@@ -107,6 +107,62 @@ public sealed class PayrollController(VemedDbContext db) : ControllerBase
         return Ok(new { year, month, created = entries.Count, status = "Draft" });
     }
 
+    // Attendance summary is advisory only: payroll policy must decide how leave, holidays,
+    // weekly offs and missing punches affect payable days before HR generates payroll.
+    [HttpGet("{year:int}/{month:int}/attendance-summary")]
+    [Authorize(Roles = VemedRoles.HrManagementAdmin)]
+    public async Task<IActionResult> AttendanceSummary(int year, int month, CancellationToken ct)
+    {
+        if (year is < 2000 or > 2100 || month is < 1 or > 12)
+            return BadRequest(new { message = "Invalid payroll year or month." });
+
+        var start = new DateOnly(year, month, 1);
+        var end = new DateOnly(year, month, DateTime.DaysInMonth(year, month));
+        var employees = await db.Employees.AsNoTracking().Where(x => x.IsActive)
+            .OrderBy(x => x.EmployeeCode)
+            .Select(x => new { x.Id, x.EmployeeCode, x.FullName })
+            .ToListAsync(ct);
+        var employeeIds = employees.Select(x => x.Id).ToArray();
+        var records = await db.AttendanceRecords.AsNoTracking()
+            .Where(x => employeeIds.Contains(x.EmployeeId) && x.AttendanceDate >= start && x.AttendanceDate <= end)
+            .Select(x => new { x.EmployeeId, x.Status })
+            .ToListAsync(ct);
+
+        var summaries = records.GroupBy(x => x.EmployeeId).ToDictionary(group => group.Key, group => new
+        {
+            Present = group.Count(x => x.Status == "Present"),
+            HalfDay = group.Count(x => x.Status == "HalfDay"),
+            Absent = group.Count(x => x.Status == "Absent"),
+            Leave = group.Count(x => x.Status == "Leave"),
+            Holiday = group.Count(x => x.Status == "Holiday"),
+            WeeklyOff = group.Count(x => x.Status == "WeeklyOff"),
+            RecordedDays = group.Count(),
+            WorkedDayEquivalent = group.Count(x => x.Status == "Present") +
+                group.Count(x => x.Status == "HalfDay") * 0.5m
+        });
+
+        var items = employees.Select(employee =>
+        {
+            var summary = summaries.GetValueOrDefault(employee.Id);
+            var recorded = summary?.RecordedDays ?? 0;
+            return new
+            {
+                employee.Id, employee.EmployeeCode, employee.FullName,
+                CalendarDays = end.Day,
+                Present = summary?.Present ?? 0,
+                HalfDay = summary?.HalfDay ?? 0,
+                Absent = summary?.Absent ?? 0,
+                Leave = summary?.Leave ?? 0,
+                Holiday = summary?.Holiday ?? 0,
+                WeeklyOff = summary?.WeeklyOff ?? 0,
+                RecordedDays = recorded,
+                MissingDays = end.Day - recorded,
+                WorkedDayEquivalent = summary?.WorkedDayEquivalent ?? 0m
+            };
+        }).ToList();
+        return Ok(new { year, month, items });
+    }
+
     [HttpGet("{year:int}/{month:int}")]
     [Authorize(Roles = VemedRoles.HrManagementAdmin)]
     public async Task<IActionResult> List(int year, int month, CancellationToken ct)
