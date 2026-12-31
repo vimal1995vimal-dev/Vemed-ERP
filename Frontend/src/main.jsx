@@ -27,7 +27,8 @@ function Login({ onLogin }) {
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.message || 'Login failed.');
-      onLogin(data, token);
+      const authenticatedToken = await getCsrfToken();
+      onLogin(data, authenticatedToken);
     } catch (e) { setError(e.message || 'Unable to connect to Vemed ERP API.'); }
     finally { setBusy(false); }
   }
