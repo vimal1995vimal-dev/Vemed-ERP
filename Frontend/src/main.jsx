@@ -372,7 +372,7 @@ function AttendanceAdmin({ csrfToken }) {
   const [message, setMessage] = useState('');
   async function load() {
     const [er, ar] = await Promise.all([
-      fetch(`${apiBase}/api/employees`, { credentials: 'include' }),
+      fetch(`${apiBase}/api/employees?pageSize=200`, { credentials: 'include' }),
       fetch(`${apiBase}/api/attendance?date=${date}`, { credentials: 'include' })
     ]);
     if (!er.ok || !ar.ok) throw new Error('Could not load employees or attendance.');
@@ -433,7 +433,7 @@ function ShiftManagement({ csrfToken }) {
   async function load() {
     const [sr, er] = await Promise.all([
       fetch(`${apiBase}/api/shifts`, { credentials: 'include' }),
-      fetch(`${apiBase}/api/employees`, { credentials: 'include' })
+      fetch(`${apiBase}/api/employees?pageSize=200`, { credentials: 'include' })
     ]);
     if (!sr.ok || !er.ok) throw new Error('Could not load shifts or employees.');
     const s = await sr.json(); const employeePage = await er.json(); const e = employeePage.items || [];
@@ -512,7 +512,7 @@ function PayrollWorkspace({ csrfToken, roles }) {
     }
     if (canManage || canApprove) {
       const [er, pr] = await Promise.all([
-        fetch(`${apiBase}/api/employees`, { credentials: 'include' }),
+        fetch(`${apiBase}/api/employees?pageSize=200`, { credentials: 'include' }),
         fetch(`${apiBase}/api/payroll/${year}/${month}`, { credentials: 'include' })
       ]);
       if (!er.ok || !pr.ok) throw new Error('Could not load payroll register.');
