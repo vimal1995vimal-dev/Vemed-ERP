@@ -7,3 +7,5 @@
 .import-panel textarea{width:100%;min-height:88px;padding:10px;border:1px solid #cbd6e2;border-radius:8px;font:inherit;resize:vertical}.leave-list{display:grid;gap:12px}.leave-list article{border:1px solid #e0e7ef;border-radius:12px;padding:14px}.leave-list article p{margin:5px 0;font-size:13px}.leave-actions{display:flex;gap:8px;margin-top:10px}.leave-actions button{flex:1}@media(max-width:650px){.leave-actions{flex-direction:column}}
 
 .import-panel form h3{grid-column:1/-1;margin:8px 0 0}.import-panel input[type=time],.import-panel input[type=date],.import-panel input[type=number]{min-width:0}.import-panel form+form{margin-top:20px;padding-top:18px;border-top:1px solid #e0e7ef}
+
+.metric-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.metric-grid article{border:1px solid #e0e7ef;border-radius:10px;padding:14px;display:grid;gap:8px}.metric-grid article small{font-size:12px;color:#64748b}.metric-grid article strong{font-size:26px;color:#142b42}
