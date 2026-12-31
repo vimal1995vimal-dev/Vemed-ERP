@@ -597,6 +597,27 @@ function NotificationInbox({ csrfToken }) {
   </section>;
 }
 
+
+function HrDashboard() {
+  const [data,setData]=useState(null);
+  const [error,setError]=useState('');
+  useEffect(()=>{
+    fetch(`${apiBase}/api/dashboard/summary`,{credentials:'include'})
+      .then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error('Dashboard data unavailable.');setData(d);})
+      .catch(e=>setError(e.message));
+  },[]);
+  return <section className="import-panel"><p className="eyebrow">HR OVERVIEW</p><h2>Management dashboard</h2>
+    {error&&<p className="message error">{error}</p>}
+    {data&&<div className="metric-grid">{[
+      ['Active employees',data.activeEmployees],['Inactive employees',data.inactiveEmployees],
+      ['Attendance recorded today',data.attendanceRecordedToday],['Present today',data.presentToday],
+      ['Absent today',data.absentToday],['Pending leave',data.pendingLeaveRequests],
+      ['Payroll drafts',data.currentMonthDraftPayroll],['Payroll approved',data.currentMonthApprovedPayroll],
+      ['Payroll finalized',data.currentMonthFinalizedPayroll]
+    ].map(([label,value])=><article key={label}><small>{label}</small><strong>{value}</strong></article>)}</div>}
+  </section>;
+}
+
 function App() {
   const [session, setSession] = useState(null);
   const [csrfToken, setCsrfToken] = useState('');
@@ -634,6 +655,7 @@ function App() {
         <button type="button" onClick={logout}>Sign out</button>
       </section>
       {session.roles?.some(role => role === 'HR' || role === 'Admin') && <EmployeeImport csrfToken={csrfToken} />}
+      {session.roles?.some(role => ['HR','Management','Admin'].includes(role)) && <HrDashboard />}
       {session.roles?.includes('Admin') && <AdminUsers csrfToken={csrfToken} />}
       <NotificationInbox csrfToken={csrfToken} />
       {session.roles?.includes('Employee') && <EmployeeLeave csrfToken={csrfToken} />}
