@@ -97,14 +97,14 @@ public sealed class EmployeeDocumentsController(VemedDbContext db, IWebHostEnvir
     }
 
     [HttpGet("{id:long}/download")]
-    [Authorize(Roles = VemedRoles.Employee + "," + VemedRoles.HR + "," + VemedRoles.Admin)]
+    [Authorize(Roles = VemedRoles.Employee + "," + VemedRoles.HR + "," + VemedRoles.AdminAccess)]
     public async Task<IActionResult> Download(long id, CancellationToken ct)
     {
         var item = await db.EmployeeDocuments.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct);
         if (item is null) return NotFound();
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         var isOwner = await db.Employees.AnyAsync(x => x.Id == item.EmployeeId && x.UserId == userId, ct);
-        if (!isOwner && !User.IsInRole(VemedRoles.HR) && !User.IsInRole(VemedRoles.Admin)) return Forbid();
+        if (!isOwner && !User.IsInRole(VemedRoles.HR) && !User.IsInRole(VemedRoles.Admin) && !User.IsInRole(VemedRoles.SuperAdmin)) return Forbid();
         if (item.ScanStatus != "Clean") return Conflict(new { message = "Document is not cleared for download." });
         var path = FindStoredPath(item.StorageKey);
         if (path is null || !System.IO.File.Exists(path)) return NotFound();
