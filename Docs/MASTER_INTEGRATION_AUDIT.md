@@ -28,7 +28,7 @@ The main branch now contains a .NET 8 API, React/Vite frontend, SQL Server EF Co
 | Dashboard | HR counts for employees, attendance, leave, payroll | Partial; analytics, filters and report exports pending |
 | PWA | Manifest and shell-only cache | Partial; no offline ERP data or push notifications |
 | Deployment | Windows publish/run scripts and loopback pilot design | Not deployed; migration, backup, tunnel, monitoring and UAT pending |
-| Database | Current EF model and SQL reference scripts | Critical pending: generate/review/commit initial EF migration and rehearse restore |
+| Database | Initial and incremental EF migrations committed | Pending: review/apply to non-production SQL Server, validate schema and rehearse restore |
 | Automated tests | Employee profile and attendance ownership tests | Initial coverage only; controller, security, payroll, leave, integration and browser tests pending |
 
 ## Important data and integration boundaries
