@@ -1,9 +1,12 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using VemedERP.Api.Models;
 
 namespace VemedERP.Api.Data;
 
-public sealed class VemedDbContext(DbContextOptions<VemedDbContext> options) : DbContext(options)
+public sealed class VemedDbContext(DbContextOptions<VemedDbContext> options)
+    : IdentityDbContext<IdentityUser, IdentityRole, string>(options)
 {
     public DbSet<Employee> Employees => Set<Employee>();
 
