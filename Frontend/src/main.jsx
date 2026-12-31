@@ -376,7 +376,7 @@ function AttendanceAdmin({ csrfToken }) {
       fetch(`${apiBase}/api/attendance?date=${date}`, { credentials: 'include' })
     ]);
     if (!er.ok || !ar.ok) throw new Error('Could not load employees or attendance.');
-    const e = await er.json(); const a = await ar.json();
+    const employeePage = await er.json(); const e = employeePage.items || []; const a = await ar.json();
     setEmployees(e); setItems(a.items || []);
     if (!employeeId && e.length) setEmployeeId(String(e[0].id));
   }
@@ -436,7 +436,7 @@ function ShiftManagement({ csrfToken }) {
       fetch(`${apiBase}/api/employees`, { credentials: 'include' })
     ]);
     if (!sr.ok || !er.ok) throw new Error('Could not load shifts or employees.');
-    const s = await sr.json(); const e = await er.json();
+    const s = await sr.json(); const employeePage = await er.json(); const e = employeePage.items || [];
     setShifts(s); setEmployees(e);
     if (!shiftId && s.length) setShiftId(String(s[0].id));
     if (!employeeId && e.length) setEmployeeId(String(e[0].id));
