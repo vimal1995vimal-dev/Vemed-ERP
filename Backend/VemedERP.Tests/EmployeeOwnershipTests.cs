@@ -74,4 +74,22 @@ public sealed class EmployeeOwnershipTests
         Assert.Equal("E001", record.EmployeeCode);
         Assert.Equal("Present", record.Status);
     }
+
+    [Fact]
+    public void BankDataEncryptionRoundTripsAndDetectsTampering()
+    {
+        var key = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["BankData:EncryptionKey"] = key })
+            .Build();
+        var protector = new BankDataProtector(configuration);
+        const string plain = "123456789012|ABCD0123456";
+        var encrypted = protector.Protect(plain);
+        Assert.NotEqual(plain, encrypted.CipherText);
+        Assert.Equal(plain, protector.Unprotect(encrypted.CipherText, encrypted.Nonce, encrypted.AuthTag));
+        var tampered = Convert.FromBase64String(encrypted.CipherText);
+        tampered[0] ^= 0x01;
+        Assert.Throws<System.Security.Cryptography.CryptographicException>(() =>
+            protector.Unprotect(Convert.ToBase64String(tampered), encrypted.Nonce, encrypted.AuthTag));
+    }
 }
