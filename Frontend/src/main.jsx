@@ -630,7 +630,7 @@ function PayrollWorkspace({ csrfToken, roles }) {
     try { await send(`/api/payroll/${id}/${action}`,{},'PUT');setMessage(`Payroll ${action} completed.`);await load(); }
     catch(e){setError(e.message);}
   }
-  return <section className="import-panel leave-list"><p className="eyebrow">PAYROLL</p><h2>Monthly payroll</h2>
+  return <section className="import-panel payroll-workspace"><p className="eyebrow">PAYROLL & COMPENSATION</p><h2>Monthly payroll</h2>
     {error && <p className="message error">{error}</p>}{message && <p className="message success">{message}</p>}
     {isEmployee && <><h3>My finalized payslips</h3>{payslips.map((p,i)=><article key={i}><strong>{p.payrollMonth}/{p.payrollYear} · Net ₹{p.netPay}</strong><p>Gross ₹{p.grossPay} · Deductions ₹{p.totalDeductions} · Payable days {p.payableDays}/{p.calendarDays}</p><small>Basic ₹{p.basicPay} · HRA ₹{p.hraPay} · Allowances ₹{p.otherAllowances}</small></article>)}</>}
     {canManage && <>
@@ -653,8 +653,10 @@ function PayrollWorkspace({ csrfToken, roles }) {
         {a.missingDays > 0 && <small className="message error">Attendance incomplete: verify before payroll generation.</small>}
       </article>)}
       <form onSubmit={generate}><h3>Generate monthly draft</h3>
-        <label>Year</label><input type="number" min="2000" max="2100" value={year} onChange={e=>setYear(Number(e.target.value))}/>
-        <label>Month (1–12)</label><input type="number" min="1" max="12" value={month} onChange={e=>setMonth(Number(e.target.value))}/>
+        <div className="payroll-toolbar">
+          <label>Payroll year<select value={year} onChange={e=>setYear(Number(e.target.value))}>{Array.from({length:12},(_,i)=>new Date().getFullYear()-5+i).map(y=><option key={y} value={y}>{y}</option>)}</select></label>
+          <label>Payroll month<select value={month} onChange={e=>setMonth(Number(e.target.value))}>{['January','February','March','April','May','June','July','August','September','October','November','December'].map((name,i)=><option key={name} value={i+1}>{name}</option>)}</select></label>
+        </div>
         <p>Enter payable days and deductions separately for each employee. Defaults are full calendar-month days and zero deductions.</p>
         <label className="checkbox-row"><input type="checkbox" checked={attendanceReviewed} onChange={event=>setAttendanceReviewed(event.target.checked)}/> I confirm attendance, missing days and approved leave have been reviewed for this payroll month.</label>
         {employees.filter(e=>e.isActive).map(e => {
