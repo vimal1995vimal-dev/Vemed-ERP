@@ -11,6 +11,7 @@ namespace VemedERP.Api.Controllers;
 
 [ApiController]
 [Route("api/employees/import")]
+[AutoValidateAntiforgeryToken]
 [Authorize(Roles = VemedRoles.HrAdmin)]
 public sealed class EmployeeImportController(VemedDbContext db) : ControllerBase
 {
