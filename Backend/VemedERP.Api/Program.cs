@@ -66,8 +66,10 @@ builder.Services.AddCors(options => options.AddPolicy("Frontend", policy =>
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-    options.KnownProxies.Add(IPAddress.Loopback);
-    options.KnownProxies.Add(IPAddress.IPv6Loopback);
+    // Railway terminates TLS at its edge proxy. Trust forwarded headers from the
+    // private platform network so ASP.NET sees the original HTTPS request.
+    options.KnownNetworks.Clear();
+    options.KnownProxies.Clear();
 });
 
 var app = builder.Build();
