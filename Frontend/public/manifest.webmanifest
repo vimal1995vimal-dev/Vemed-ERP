@@ -1,0 +1,10 @@
+{
+  "name": "Vemed ERP",
+  "short_name": "Vemed ERP",
+  "description": "Vemed ERP employee and HR workspace",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f5f7fa",
+  "theme_color": "#14283f"
+}
