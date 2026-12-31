@@ -31,6 +31,7 @@ public sealed class VemedDbContext(DbContextOptions<VemedDbContext> options)
             entity.HasKey(x => x.Id);
             entity.HasIndex(x => x.EmployeeCode).IsUnique();
             entity.HasIndex(x => x.UserId).IsUnique().HasFilter("[UserId] IS NOT NULL");
+            // Employee login identity is optional but must reference an existing Identity user.
             entity.Property(x => x.UserId).HasMaxLength(450);
             entity.HasOne<IdentityUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
             entity.Property(x => x.EmployeeCode).HasMaxLength(30).IsRequired();
