@@ -1,0 +1,17 @@
+# Build outputs
+**/bin/
+**/obj/
+**/node_modules/
+**/dist/
+publish/
+Frontend/dist/
+
+# Private runtime data and secrets
+**/App_Data/
+*.pfx
+*.p12
+*.key
+.env
+.env.*
+!*.env.example
+appsettings.*.local.json
