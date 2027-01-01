@@ -7,7 +7,7 @@ using VemedERP.Api.Data;
 namespace VemedERP.Api.Migrations;
 
 [DbContext(typeof(VemedDbContext))]
-[Migration("20270101220000_AddPayrollFinalizationAudit")]
+[Migration("20270101160000_AddPayrollFinalizationAudit")]
 public partial class AddPayrollFinalizationAudit : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder)
