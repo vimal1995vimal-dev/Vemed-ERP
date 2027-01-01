@@ -143,10 +143,11 @@ public sealed class PayrollController(VemedDbContext db) : ControllerBase
                     Math.Max(x.StartDate.DayNumber, start.DayNumber) + 1));
             return new
             {
-                Annual = DaysFor("Annual"),
-                Sick = DaysFor("Sick"),
-                Unpaid = DaysFor("Unpaid"),
-                Other = DaysFor("Other")
+                PL = DaysFor("PL"),
+                CL = DaysFor("CL"),
+                SL = DaysFor("SL"),
+                COff = DaysFor("C-off"),
+                LWP = DaysFor("LWP")
             };
         });
 
@@ -178,12 +179,13 @@ public sealed class PayrollController(VemedDbContext db) : ControllerBase
                 Leave = summary?.Leave ?? 0,
                 Holiday = summary?.Holiday ?? 0,
                 WeeklyOff = summary?.WeeklyOff ?? 0,
-                ApprovedAnnualLeaveDays = leave?.Annual ?? 0,
-                ApprovedSickLeaveDays = leave?.Sick ?? 0,
-                ApprovedUnpaidLeaveDays = leave?.Unpaid ?? 0,
-                ApprovedOtherLeaveDays = leave?.Other ?? 0,
-                ApprovedLeaveDays = (leave?.Annual ?? 0) + (leave?.Sick ?? 0) +
-                    (leave?.Unpaid ?? 0) + (leave?.Other ?? 0),
+                ApprovedPLDays = leave?.PL ?? 0,
+                ApprovedCLDays = leave?.CL ?? 0,
+                ApprovedSLDays = leave?.SL ?? 0,
+                ApprovedCOffDays = leave?.COff ?? 0,
+                ApprovedLWPDays = leave?.LWP ?? 0,
+                ApprovedLeaveDays = (leave?.PL ?? 0) + (leave?.CL ?? 0) +
+                    (leave?.SL ?? 0) + (leave?.COff ?? 0) + (leave?.LWP ?? 0),
                 RecordedDays = recorded,
                 MissingDays = end.Day - recorded,
                 WorkedDayEquivalent = summary?.WorkedDayEquivalent ?? 0m
