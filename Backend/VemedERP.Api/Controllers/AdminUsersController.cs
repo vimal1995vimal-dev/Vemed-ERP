@@ -54,8 +54,8 @@ public sealed class AdminUsersController(
             return BadRequest(new { message = "Select a valid role: Employee, HR, Management, Admin or SuperAdmin." });
         if (await users.FindByEmailAsync(email) is not null)
             return Conflict(new { message = "An account with this email already exists." });
-        if (string.IsNullOrWhiteSpace(loginId) || loginId.Length > 64 || loginId.Any(char.IsWhiteSpace))
-            return BadRequest(new { message = "Login ID is required and must not contain spaces (max 64 characters)." });
+        if (string.IsNullOrWhiteSpace(loginId) || loginId.Length > 64 || loginId.Any(char.IsControl))
+            return BadRequest(new { message = "Login ID is required and must not contain control characters (max 64 characters)." });
         if (await users.FindByNameAsync(loginId) is not null)
             return Conflict(new { message = "This Login ID is already in use." });
 
