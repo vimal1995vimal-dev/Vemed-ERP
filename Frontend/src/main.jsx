@@ -39,6 +39,7 @@ function Login({ onLogin }) {
   }
 
   return <section className="import-panel auth-panel">
+    <div className="auth-brand"><img src="/vemed-logo.svg" alt="Vemed Pharmaceuticals" /></div>
     <p className="eyebrow">VEMED PHARMACEUTICALS · SECURE ACCESS</p><h2>Company ERP Sign in</h2>
     <p>API &amp; intermediates manufacturing · Quality-focused operations · People, attendance and payroll management.</p>
     <form onSubmit={submit}>
@@ -78,6 +79,7 @@ function FirstAdminSetup() {
     finally { setBusy(false); }
   }
   return <section className="import-panel auth-panel">
+    <div className="auth-brand"><img src="/vemed-logo.svg" alt="Vemed Pharmaceuticals" /></div>
     <p className="eyebrow">ONE-TIME INITIALIZATION</p><h2>Create first Super Admin</h2>
     <p>Only works while the account database is empty and the one-time server token is configured.</p>
     <form onSubmit={submit}>
