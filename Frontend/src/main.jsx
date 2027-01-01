@@ -836,10 +836,25 @@ function PayrollWorkspace({ csrfToken, roles }) {
   async function generate(event) {
     event.preventDefault();setError('');setMessage('');
     try {
-      const items=employees.filter(e=>e.isActive).map(e=>{
+      const activeEmployees = employees.filter(e=>e.isActive);
+      const monthDays = new Date(year, month, 0).getDate();
+      const items = activeEmployees.map(e => {
         const input = payrollInputs[e.id] || {};
-        return { employeeId:e.id, payableDays:Number(input.payableDays), pfDeduction:Number(input.pf),
-          esiDeduction:Number(input.esi), professionalTax:Number(input.pt), tdsDeduction:Number(input.tds) };
+        const values = {
+          payableDays: Number(input.payableDays),
+          pfDeduction: Number(input.pf),
+          esiDeduction: Number(input.esi),
+          professionalTax: Number(input.pt),
+          tdsDeduction: Number(input.tds)
+        };
+        if (!Number.isFinite(values.payableDays) || values.payableDays < 0 || values.payableDays > monthDays)
+          throw new Error(`${e.employeeCode}: payable days must be between 0 and ${monthDays}.`);
+        for (const [label, value] of [['PF', values.pfDeduction], ['ESI', values.esiDeduction],
+          ['Professional tax', values.professionalTax], ['TDS', values.tdsDeduction]]) {
+          if (!Number.isFinite(value) || value < 0)
+            throw new Error(`${e.employeeCode}: ${label} must be a valid non-negative amount.`);
+        }
+        return { employeeId: e.id, ...values };
       });
       const d=await send(`/api/payroll/${year}/${month}/generate`,{items,attendanceReviewed});
       setMessage(`Created ${d.created} draft payroll entries. Please review every amount.`);await load();
