@@ -598,7 +598,7 @@ function AttendanceAdmin({ csrfToken }) {
     <form onSubmit={save}>
       <label htmlFor="att-date">Attendance date</label><input id="att-date" type="date" value={date} onChange={e => setDate(e.target.value)} required />
       <label htmlFor="att-employee">Employee</label><select id="att-employee" value={employeeId} onChange={e => setEmployeeId(e.target.value)} required>
-        {employees.map(e => <option key={e.id} value={e.id}>{e.employeeCode} — {e.fullName}</option>)}</select>
+        {employees.filter(e => !department || e.department === department).map(e => <option key={e.id} value={e.id}>{e.employeeCode} — {e.fullName}</option>)}</select>
       <label htmlFor="att-status">Status</label><select id="att-status" value={status} onChange={e => setStatus(e.target.value)}>
         <option>Present</option><option>Absent</option><option>HalfDay</option><option>Leave</option><option>Holiday</option><option>WeeklyOff</option>
       </select>
@@ -616,7 +616,7 @@ function AttendanceAdmin({ csrfToken }) {
       </table></div>
     </div>
     <AttendanceDailyDetail date={date} employees={employees.filter(e => !department || e.department === department)} department={department} />
-    <div className="leave-list"><h3>Records for {date}</h3>{items.map(x => {
+    <div className="leave-list"><h3>Records for {date}</h3>{items.filter(x => !department || employees.some(e => e.id === x.employeeId && e.department === department)).map(x => {
       const shift = assignments.find(a => a.employeeId === x.employeeId);
       const toMinutes = value => { if (!value) return null; const parts = value.slice(0,5).split(':').map(Number); return parts[0] * 60 + parts[1]; };
       const actualMinutes = toMinutes(x.inTime);
