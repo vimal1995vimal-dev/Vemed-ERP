@@ -52,6 +52,9 @@ public sealed class EmployeesController(VemedDbContext db) : ControllerBase
         var code = request.EmployeeCode.Trim();
         if (await db.Employees.AnyAsync(x => x.EmployeeCode == code, ct))
             return Conflict(new { message = "Employee code already exists." });
+        if (request.ReportingManagerEmployeeId.HasValue &&
+            !await db.Employees.AnyAsync(x => x.Id == request.ReportingManagerEmployeeId.Value && x.IsActive, ct))
+            return BadRequest(new { message = "Select an active reporting manager." });
         var employee = new Employee
         {
             EmployeeCode = code, FullName = request.FullName.Trim(),
@@ -99,7 +102,8 @@ public sealed class EmployeesController(VemedDbContext db) : ControllerBase
             if (current is not null && !visited.Add(current.Id))
                 return Conflict(new { message = "Reporting manager hierarchy would create a cycle." });
         }
-        employee.ReportingManagerEmployeeId = request.ReportingManagerEmployeeId;
+        if (request.ReportingManagerEmployeeId.HasValue)
+            employee.ReportingManagerEmployeeId = request.ReportingManagerEmployeeId;
         employee.JoiningDate = request.JoiningDate;
         employee.IsActive = request.IsActive;
         await db.SaveChangesAsync(ct);
