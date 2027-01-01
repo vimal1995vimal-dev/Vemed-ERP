@@ -138,6 +138,74 @@ function EmployeeImport({ csrfToken }) {
 }
 
 
+function ReportingManagerAssignment({ csrfToken }) {
+  const [employees,setEmployees]=useState([]);
+  const [employeeId,setEmployeeId]=useState('');
+  const [managerId,setManagerId]=useState('');
+  const [busy,setBusy]=useState(false);
+  const [loading,setLoading]=useState(true);
+  const [error,setError]=useState('');
+  const [message,setMessage]=useState('');
+
+  async function load() {
+    setLoading(true);setError('');
+    try {
+      const response=await fetch(`${apiBase}/api/employees?pageSize=200`,{credentials:'include'});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(data.message||'Could not load employees.');
+      const list=data.items||[];setEmployees(list);
+      if(list.length&&!employeeId) {
+        const first=list[0];setEmployeeId(String(first.id));
+        setManagerId(first.reportingManagerEmployeeId?String(first.reportingManagerEmployeeId):'');
+      }
+    } catch(e){setError(e.message||'Could not load employees.');}
+    finally{setLoading(false);}
+  }
+  useEffect(()=>{load();},[]);
+  function chooseEmployee(value) {
+    setEmployeeId(value);
+    const selected=employees.find(x=>String(x.id)===value);
+    setManagerId(selected?.reportingManagerEmployeeId?String(selected.reportingManagerEmployeeId):'');
+    setMessage('');setError('');
+  }
+  async function save(event) {
+    event.preventDefault();setBusy(true);setError('');setMessage('');
+    try {
+      const response=await fetch(`${apiBase}/api/employees/${employeeId}/reporting-manager`,{
+        method:'PUT',credentials:'include',
+        headers:{'Content-Type':'application/json','X-CSRF-TOKEN':csrfToken},
+        body:JSON.stringify({reportingManagerEmployeeId:managerId?Number(managerId):null})
+      });
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(data.message||'Could not save reporting manager.');
+      setEmployees(items=>items.map(x=>x.id===Number(employeeId)?{...x,reportingManagerEmployeeId:data.reportingManagerEmployeeId}:x));
+      setMessage('Reporting Manager assignment saved.');
+    } catch(e){setError(e.message||'Save failed.');}
+    finally{setBusy(false);}
+  }
+  const choices=employees.filter(x=>x.isActive&&String(x.id)!==employeeId);
+  return <section className="import-panel">
+    <p className="eyebrow">REPORTING STRUCTURE</p><h2>Assign Reporting Manager</h2>
+    <p>Select an employee and assign an active manager. Choose “No manager” to route leave requests directly to HR.</p>
+    {loading?<p>Loading employees…</p>:employees.length===0?<p>No employee records found. Import the employee register first.</p>:
+      <form onSubmit={save}>
+        <label htmlFor="reporting-employee">Employee</label>
+        <select id="reporting-employee" value={employeeId} onChange={e=>chooseEmployee(e.target.value)} required>
+          {employees.map(x=><option key={x.id} value={x.id}>{x.employeeCode} — {x.fullName}</option>)}
+        </select>
+        <label htmlFor="reporting-manager">Reporting Manager</label>
+        <select id="reporting-manager" value={managerId} onChange={e=>{setManagerId(e.target.value);setMessage('');}}>
+          <option value="">No manager — send leave directly to HR</option>
+          {choices.map(x=><option key={x.id} value={x.id}>{x.employeeCode} — {x.fullName}</option>)}
+        </select>
+        <button type="submit" disabled={busy||!employeeId}>{busy?'Saving…':'Save Reporting Manager'}</button>
+      </form>}
+    {error&&<p className="message error" role="alert">{error}</p>}
+    {message&&<p className="message success" role="status">{message}</p>}
+  </section>;
+}
+
+
 function AdminUsers({ csrfToken }) {
   const [items, setItems] = useState([]);
   const [email, setEmail] = useState('');
@@ -909,7 +977,7 @@ function ModuleWorkspace({session,csrfToken}) {
   if(active!=='dashboard' && roleAccess[active] && !roles.some(role=>roleAccess[active].includes(role)))
     return <section className="import-panel"><p className="eyebrow">ACCESS CONTROL</p><h2>Access denied</h2><p>Your account role does not have permission to open this module. Contact your administrator if access is required.</p></section>;
   if(active==='dashboard') return roles.includes('Employee')&&!roles.some(x=>['HR','Management','Admin','SuperAdmin'].includes(x)) ? <><EmployeeSelfService csrfToken={csrfToken}/><AttendanceEmployee/><PayrollWorkspace csrfToken={csrfToken} roles={roles}/></> : <><HrDashboard/><section className="modules">{[['Employee Master','Employee records and import'],['Attendance','Daily register and biometric punches'],['Leave Management','Employee and approval workflow'],['Monthly Payroll','Salary, attendance review and approvals'],['Reports','HR and payroll insights'],['eSSL Integration','Biometric device connection']].map(([title,desc])=><article key={title}><h2>{title}</h2><p>{desc}</p></article>)}</section></>;
-  if(active==='employees') return <EmployeeImport csrfToken={csrfToken}/>;
+  if(active==='employees') return <><EmployeeImport csrfToken={csrfToken}/><ReportingManagerAssignment csrfToken={csrfToken}/></>;
   if(active==='hr') return <HrDashboard/>;
   if(active==='attendance') return roles.includes('Employee')&&!roles.some(x=>['HR','Management','Admin','SuperAdmin'].includes(x))?<AttendanceEmployee/>:<AttendanceAdmin csrfToken={csrfToken}/>;
   if(active==='shifts') return <ShiftManagement csrfToken={csrfToken}/>;
