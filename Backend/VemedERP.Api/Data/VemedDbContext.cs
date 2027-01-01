@@ -34,6 +34,8 @@ public sealed class VemedDbContext(DbContextOptions<VemedDbContext> options)
             // Employee login identity is optional but must reference an existing Identity user.
             entity.Property(x => x.UserId).HasMaxLength(450);
             entity.HasOne<IdentityUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(x => x.ReportingManagerEmployeeId);
+            entity.HasOne<Employee>().WithMany().HasForeignKey(x => x.ReportingManagerEmployeeId).OnDelete(DeleteBehavior.Restrict);
             entity.Property(x => x.EmployeeCode).HasMaxLength(30).IsRequired();
             entity.Property(x => x.FullName).HasMaxLength(160).IsRequired();
             entity.Property(x => x.Department).HasMaxLength(100);
