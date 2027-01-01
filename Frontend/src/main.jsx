@@ -723,7 +723,7 @@ function PayrollWorkspace({ csrfToken, roles }) {
       {attendanceSummary.map(a=><article key={a.id}>
         <strong>{a.employeeCode} — {a.fullName}</strong>
         <small>Present {a.present} · Half day {a.halfDay} · Absent {a.absent} · Attendance leave {a.leave} · Holiday {a.holiday} · Weekly off {a.weeklyOff}</small>
-        <small>Approved leave days — Annual {a.approvedAnnualLeaveDays} · Sick {a.approvedSickLeaveDays} · Unpaid {a.approvedUnpaidLeaveDays} · Other {a.approvedOtherLeaveDays}</small>
+        <small>Approved leave days — PL {a.approvedPLDays} · CL {a.approvedCLDays} · SL {a.approvedSLDays} · C-off {a.approvedCOffDays} · LWP {a.approvedLWPDays}</small>
         <small>Recorded {a.recordedDays}/{a.calendarDays} · Missing {a.missingDays} · Worked-day equivalent {a.workedDayEquivalent}</small>
         {a.missingDays > 0 && <small className="message error">Attendance incomplete: verify before payroll generation.</small>}
       </article>)}
