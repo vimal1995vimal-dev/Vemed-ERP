@@ -324,7 +324,7 @@ function EmployeeLeave({ csrfToken }) {
 
   return <section className="import-panel">
     <div><p className="eyebrow">LEAVE MANAGEMENT</p><h2>Apply for leave</h2>
-      <p>Submit a leave request and track its review status.</p>
+      <p>Requests go to your Reporting Manager first, then HR. Without an assigned manager, requests go directly to HR.</p>
     </div>
     <form onSubmit={apply}>
       <label htmlFor="leave-type">Leave type</label>
@@ -346,7 +346,7 @@ function EmployeeLeave({ csrfToken }) {
     <div className="leave-list"><h3>My leave requests</h3>{items.map(item => <article key={item.id}>
       <strong>{item.leaveType} · {item.status}</strong>
       <p>{item.startDate} to {item.endDate}</p><p>{item.reason}</p>
-      {item.reviewerComment && <small>Reviewer: {item.reviewerComment}</small>}
+      {item.managerReviewerComment && <small>Manager review: {item.managerReviewerComment}</small>}{item.reviewerComment && <small>HR review: {item.reviewerComment}</small>}{item.status === 'PendingManager' && <small>Awaiting Reporting Manager review</small>}{item.status === 'PendingHR' && <small>Awaiting HR final decision</small>}
     </article>)}</div>
   </section>;
 }
@@ -378,7 +378,7 @@ function LeaveApprovals({ csrfToken }) {
     finally { setBusyId(null); }
   }
   return <section className="import-panel leave-list">
-    <div><p className="eyebrow">HR / MANAGEMENT</p><h2>Leave approvals</h2><p>Review employee leave requests.</p></div>
+    <div><p className="eyebrow">REPORTING MANAGER / HR</p><h2>Leave approvals</h2><p>Managers review direct reports first. HR completes final approval or rejection.</p></div>
     {error && <p className="message error" role="alert">{error}</p>}
     {message && <p className="message success" role="status">{message}</p>}
     {items.map(item => <article key={item.id}>
