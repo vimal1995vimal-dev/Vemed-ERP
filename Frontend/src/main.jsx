@@ -891,6 +891,23 @@ function ModuleWorkspace({session,csrfToken}) {
     return ()=>window.removeEventListener('vemed-module-change',handler);
   },[]);
   const roles=session.roles||[];
+  const roleAccess = {
+    employees: ['HR','Admin','SuperAdmin'],
+    hr: ['HR','Management','Admin','SuperAdmin'],
+    attendance: ['Employee','HR','Management','Admin','SuperAdmin'],
+    shifts: ['HR','Admin','SuperAdmin'],
+    leave: ['Employee'],
+    'leave-approvals': ['HR','Management','Admin','SuperAdmin'],
+    payroll: ['Employee','HR','Management','Admin','SuperAdmin'],
+    profile: ['Employee'],
+    bank: ['Employee'],
+    documents: ['Employee','HR','Management','Admin','SuperAdmin'],
+    notifications: ['Employee','HR','Management','Admin','SuperAdmin'],
+    users: ['Admin','SuperAdmin'],
+    security: ['Employee','HR','Management','Admin','SuperAdmin']
+  };
+  if(active!=='dashboard' && roleAccess[active] && !roles.some(role=>roleAccess[active].includes(role)))
+    return <section className="import-panel"><p className="eyebrow">ACCESS CONTROL</p><h2>Access denied</h2><p>Your account role does not have permission to open this module. Contact your administrator if access is required.</p></section>;
   if(active==='dashboard') return roles.includes('Employee')&&!roles.some(x=>['HR','Management','Admin','SuperAdmin'].includes(x)) ? <><EmployeeSelfService csrfToken={csrfToken}/><AttendanceEmployee/><PayrollWorkspace csrfToken={csrfToken} roles={roles}/></> : <><HrDashboard/><section className="modules">{[['Employee Master','Employee records and import'],['Attendance','Daily register and biometric punches'],['Leave Management','Employee and approval workflow'],['Monthly Payroll','Salary, attendance review and approvals'],['Reports','HR and payroll insights'],['eSSL Integration','Biometric device connection']].map(([title,desc])=><article key={title}><h2>{title}</h2><p>{desc}</p></article>)}</section></>;
   if(active==='employees') return <EmployeeImport csrfToken={csrfToken}/>;
   if(active==='hr') return <HrDashboard/>;
