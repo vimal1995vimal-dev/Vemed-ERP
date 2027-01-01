@@ -537,12 +537,22 @@ function AttendanceAdmin({ csrfToken }) {
       const shift = assignments.find(a => a.employeeId === x.employeeId);
       const toMinutes = value => { if (!value) return null; const parts = value.slice(0,5).split(':').map(Number); return parts[0] * 60 + parts[1]; };
       const actualMinutes = toMinutes(x.inTime);
+      const actualOutMinutes = toMinutes(x.outTime);
       const expectedMinutes = shift ? toMinutes(shift.startTime) : null;
+      const expectedEndMinutes = shift ? toMinutes(shift.endTime) : null;
+      const overnight = !!shift && expectedEndMinutes <= expectedMinutes;
+      const scheduledEnd = shift ? expectedEndMinutes + (overnight ? 1440 : 0) : null;
+      const adjustedOut = actualOutMinutes !== null && actualMinutes !== null && actualOutMinutes < actualMinutes ? actualOutMinutes + 1440 : actualOutMinutes;
       const late = actualMinutes !== null && expectedMinutes !== null && actualMinutes > expectedMinutes + (shift.graceMinutes || 0);
+      const early = adjustedOut !== null && scheduledEnd !== null && adjustedOut < scheduledEnd;
+      const workedMinutes = adjustedOut !== null && actualMinutes !== null ? Math.max(0, adjustedOut - actualMinutes - (shift?.breakMinutes || 0)) : null;
+      const hours = workedMinutes === null ? null : `${Math.floor(workedMinutes / 60)}h ${workedMinutes % 60}m`;
       return <article key={x.id}>
         <strong>{x.employeeCode} — {x.employeeName}</strong><p>{x.status} · {x.inTime || '—'} to {x.outTime || '—'}</p>
-        <small>{shift ? `Assigned shift: ${shift.shiftName} (${shift.startTime}–${shift.endTime}), grace ${shift.graceMinutes} min` : 'No shift assigned for this date'}</small>
+        <small>{shift ? `Assigned shift: ${shift.shiftName} (${shift.startTime}–${shift.endTime}${overnight ? ' next day' : ''}), grace ${shift.graceMinutes} min, break ${shift.breakMinutes} min` : 'No shift assigned for this date'}</small>
         {late && <p className="message error">Late arrival · Expected by {shift.startTime} + {shift.graceMinutes} min grace</p>}
+        {early && <p className="message error">Early leaving · Scheduled end {shift.endTime}</p>}
+        {hours !== null && <p><strong>Net working time:</strong> {hours}</p>}
       </article>;
     })}</div>
   </section>;
