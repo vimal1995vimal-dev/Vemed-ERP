@@ -33,7 +33,7 @@ public sealed class AttendanceController(VemedDbContext db) : ControllerBase
         var records = await db.AttendanceRecords.AsNoTracking()
             .Where(x => x.EmployeeId == employee.Id && x.AttendanceDate >= start && x.AttendanceDate <= end)
             .OrderByDescending(x => x.AttendanceDate)
-            .Select(x => new AttendanceItemResponse(x.Id, employee.EmployeeCode, employee.FullName,
+            .Select(x => new AttendanceItemResponse(x.Id, employee.Id, employee.EmployeeCode, employee.FullName,
                 x.AttendanceDate, x.InTime, x.OutTime, x.Status, x.Source, x.Note))
             .ToListAsync(ct);
         return Ok(records);
@@ -49,7 +49,7 @@ public sealed class AttendanceController(VemedDbContext db) : ControllerBase
         var query = db.AttendanceRecords.AsNoTracking().Where(x => x.AttendanceDate == day);
         var total = await query.CountAsync(ct);
         var items = await query.Join(db.Employees.AsNoTracking(), a => a.EmployeeId, e => e.Id,
-                (a, e) => new AttendanceItemResponse(a.Id, e.EmployeeCode, e.FullName,
+                (a, e) => new AttendanceItemResponse(a.Id, e.Id, e.EmployeeCode, e.FullName,
                     a.AttendanceDate, a.InTime, a.OutTime, a.Status, a.Source, a.Note))
             .OrderBy(x => x.EmployeeCode).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
         return Ok(new { date = day, page, pageSize, total, items });
@@ -95,11 +95,11 @@ public sealed class AttendanceController(VemedDbContext db) : ControllerBase
         record.Note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim();
         record.UpdatedUtc = now;
         await db.SaveChangesAsync(ct);
-        return Ok(new AttendanceItemResponse(record.Id, employee.EmployeeCode, employee.FullName,
+        return Ok(new AttendanceItemResponse(record.Id, employee.Id, employee.EmployeeCode, employee.FullName,
             record.AttendanceDate, record.InTime, record.OutTime, record.Status, record.Source, record.Note));
     }
 }
 
 public sealed record AttendanceUpsertRequest(string Status, TimeOnly? InTime, TimeOnly? OutTime, string? Note);
-public sealed record AttendanceItemResponse(int Id, string EmployeeCode, string EmployeeName,
+public sealed record AttendanceItemResponse(int Id, int EmployeeId, string EmployeeCode, string EmployeeName,
     DateOnly AttendanceDate, TimeOnly? InTime, TimeOnly? OutTime, string Status, string Source, string? Note);
