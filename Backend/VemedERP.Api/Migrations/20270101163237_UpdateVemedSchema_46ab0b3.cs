@@ -10,15 +10,13 @@ namespace VemedERP.Api.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropIndex(
-                name: "IX_EmployeeDocuments_ManagementApprovedByUserId",
-                schema: "hr",
-                table: "EmployeeDocuments");
+            // Older PostgreSQL migration histories may not contain this legacy
+            // document-approval column/index. Make the cleanup idempotent.
+            migrationBuilder.Sql(
+                "DROP INDEX IF EXISTS hr.\\"IX_EmployeeDocuments_ManagementApprovedByUserId\\";");
 
-            migrationBuilder.DropColumn(
-                name: "ManagementApprovedByUserId",
-                schema: "hr",
-                table: "EmployeeDocuments");
+            migrationBuilder.Sql(
+                "ALTER TABLE hr.\\"EmployeeDocuments\\" DROP COLUMN IF EXISTS \\"ManagementApprovedByUserId\\";");
 
             migrationBuilder.AlterColumn<string>(
                 name: "FinalizedByUserId",
