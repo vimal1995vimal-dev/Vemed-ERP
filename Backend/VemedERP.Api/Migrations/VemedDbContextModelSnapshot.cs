@@ -565,17 +565,6 @@ namespace VemedERP.Api.Migrations
                     b.Property<int>("EmployeeId")
                         .HasColumnType("integer");
 
-                    b.Property<string>("ManagerReviewedByUserId")
-                        .HasMaxLength(450)
-                        .HasColumnType("character varying(450)");
-
-                    b.Property<DateTime?>("ManagerReviewedUtc")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("ManagerReviewerComment")
-                        .HasMaxLength(1000)
-                        .HasColumnType("character varying(1000)");
-
                     b.Property<DateOnly>("EndDate")
                         .HasColumnType("date");
 
@@ -628,8 +617,6 @@ namespace VemedERP.Api.Migrations
 
                     b.HasIndex("ReviewedByUserId");
 
-                    b.HasIndex("ManagerReviewedByUserId");
-
                     b.HasIndex("EmployeeId", "StartDate", "EndDate");
 
                     b.ToTable("LeaveRequests", "hr");
@@ -667,6 +654,12 @@ namespace VemedERP.Api.Migrations
                     b.Property<decimal>("HraPay")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
+
+                    b.Property<string>("ManagementApprovedByUserId")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("ManagementApprovedUtc")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<decimal>("NetPay")
                         .HasPrecision(18, 2)
@@ -988,11 +981,6 @@ namespace VemedERP.Api.Migrations
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
                         .WithMany()
                         .HasForeignKey("ReviewedByUserId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
-                        .WithMany()
-                        .HasForeignKey("ManagerReviewedByUserId")
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
