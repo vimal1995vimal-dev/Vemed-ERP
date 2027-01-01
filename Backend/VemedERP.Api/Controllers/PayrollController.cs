@@ -202,9 +202,23 @@ public sealed class PayrollController(VemedDbContext db) : ControllerBase
                 (p, e) => new { p.Id, p.EmployeeId, e.EmployeeCode, e.FullName, p.PayrollYear, p.PayrollMonth,
                     p.CalendarDays, p.PayableDays, p.BasicPay, p.HraPay, p.OtherAllowances, p.GrossPay,
                     p.OtherDeductions, p.PfDeduction, p.EsiDeduction, p.ProfessionalTax, p.TdsDeduction,
-                    p.TotalDeductions, p.NetPay, p.Status, p.ReviewedUtc })
+                    p.TotalDeductions, p.NetPay, p.Status, p.ReviewedUtc, p.ManagementApprovedUtc })
             .OrderBy(x => x.EmployeeCode).ToListAsync(ct);
         return Ok(items);
+    }
+
+    [HttpPut("{id:int}/hr-review")]
+    [Authorize(Roles = VemedRoles.HrAdmin)]
+    public async Task<IActionResult> HrReview(int id, CancellationToken ct)
+    {
+        var entry = await db.PayrollEntries.SingleOrDefaultAsync(x => x.Id == id, ct);
+        if (entry is null) return NotFound();
+        if (entry.Status != "Draft") return Conflict(new { message = "Only Draft payroll can be reviewed by HR." });
+        entry.Status = "HRReviewed";
+        entry.ReviewedByUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        entry.ReviewedUtc = DateTime.UtcNow;
+        await db.SaveChangesAsync(ct);
+        return Ok(new { entry.Id, entry.Status });
     }
 
     [HttpPut("{id:int}/approve")]
@@ -213,10 +227,10 @@ public sealed class PayrollController(VemedDbContext db) : ControllerBase
     {
         var entry = await db.PayrollEntries.SingleOrDefaultAsync(x => x.Id == id, ct);
         if (entry is null) return NotFound();
-        if (entry.Status != "Draft") return Conflict(new { message = "Only Draft payroll can be approved." });
+        if (entry.Status != "HRReviewed") return Conflict(new { message = "Payroll must be reviewed by HR before Management approval." });
         entry.Status = "Approved";
-        entry.ReviewedByUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        entry.ReviewedUtc = DateTime.UtcNow;
+        entry.ManagementApprovedByUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        entry.ManagementApprovedUtc = DateTime.UtcNow;
         await db.SaveChangesAsync(ct);
         return Ok(new { entry.Id, entry.Status });
     }
