@@ -662,7 +662,8 @@ namespace VemedERP.Api.Migrations
                         .HasColumnType("numeric(18,2)");
 
                     b.Property<string>("ManagementApprovedByUserId")
-                        .HasColumnType("text");
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
 
                     b.Property<DateTime?>("ManagementApprovedUtc")
                         .HasColumnType("timestamp with time zone");
@@ -718,6 +719,8 @@ namespace VemedERP.Api.Migrations
                         .HasColumnType("numeric(18,2)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ManagementApprovedByUserId");
 
                     b.HasIndex("ReviewedByUserId");
 
