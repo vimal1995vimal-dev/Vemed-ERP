@@ -511,6 +511,26 @@ function AttendanceAdmin({ csrfToken }) {
     if (!employeeId && e.length) setEmployeeId(String(e[0].id));
   }
   useEffect(() => { load().catch(e => setError(e.message)); }, [date]);
+  async function exportMonthlySummary() {
+    setError('');
+    try {
+      const [year, month] = date.split('-').map(Number);
+      const from = `${date.slice(0,7)}-01`;
+      const to = `${date.slice(0,7)}-${String(new Date(year, month, 0).getDate()).padStart(2, '0')}`;
+      const response = await fetch(`${apiBase}/api/attendance/monthly-summary/export?from=${from}&to=${to}`, { credentials: 'include' });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.message || 'Excel export failed.');
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `Vemed_Attendance_${from}_${to}.xlsx`;
+      document.body.appendChild(link); link.click(); link.remove();
+      URL.revokeObjectURL(url);
+    } catch (e) { setError(e.message); }
+  }
   async function save(event) {
     event.preventDefault(); setError(''); setMessage('');
     try {
@@ -541,7 +561,7 @@ function AttendanceAdmin({ csrfToken }) {
       <button type="submit" disabled={!employeeId}>Save attendance</button>
     </form>
     {error && <p className="message error">{error}</p>}{message && <p className="message success">{message}</p>}
-    <div className="leave-list"><h3>Monthly attendance summary {summaryRange ? `(${summaryRange.from} to ${summaryRange.to})` : ''}</h3>
+    <div className="leave-list"><div className="section-heading"><h3>Monthly attendance summary {summaryRange ? `(${summaryRange.from} to ${summaryRange.to})` : ''}</h3><button type="button" onClick={exportMonthlySummary} disabled={!monthlySummary.length}>Export Excel</button></div>
       <div className="table-wrap"><table><thead><tr><th>Employee</th><th>Present</th><th>Half Day</th><th>Absent</th><th>Leave</th><th>Late</th><th>Early Leave</th><th>Net Hours</th></tr></thead>
         <tbody>{monthlySummary.map(x => <tr key={x.id}><td>{x.employeeCode} — {x.employeeName}</td><td>{x.present}</td><td>{x.halfDay}</td><td>{x.absent}</td><td>{x.leave}</td><td>{x.lateComing}</td><td>{x.earlyLeaving}</td><td>{Math.floor(x.netWorkingMinutes / 60)}h {x.netWorkingMinutes % 60}m</td></tr>)}</tbody>
       </table></div>
