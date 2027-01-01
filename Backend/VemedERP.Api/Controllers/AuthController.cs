@@ -35,7 +35,8 @@ public sealed class AuthController(
         if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.Password))
             return BadRequest(new { message = "Email and password are required." });
 
-        var user = await users.FindByEmailAsync(request.Email.Trim());
+        var loginId = request.Email.Trim();
+        var user = await users.FindByEmailAsync(loginId) ?? await users.FindByNameAsync(loginId);
         if (user is null) return Unauthorized(new { message = "Invalid email or password." });
 
         var result = await signIn.PasswordSignInAsync(user, request.Password, request.RememberMe, lockoutOnFailure: true);
