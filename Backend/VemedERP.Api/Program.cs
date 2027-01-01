@@ -122,6 +122,12 @@ app.MapControllers();
 if (app.Environment.IsDevelopment()) { app.UseSwagger(); app.UseSwaggerUI(); }
 
 app.MapGet("/api", () => Results.Ok(new { application = "Vemed ERP API", version = "0.2.0", status = "running", database = "PostgreSQL" }));
-app.MapGet("/health", () => Results.Ok(new { status = "healthy" }));
+app.MapGet("/health", async (VemedDbContext db, CancellationToken cancellationToken) =>
+{
+    var databaseHealthy = await db.Database.CanConnectAsync(cancellationToken);
+    return databaseHealthy
+        ? Results.Ok(new { status = "healthy", database = "connected" })
+        : Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+});
 app.MapFallbackToFile("index.html");
 app.Run();
