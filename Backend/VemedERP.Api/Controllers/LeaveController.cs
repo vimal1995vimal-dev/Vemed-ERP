@@ -171,7 +171,7 @@ public sealed class LeaveController(VemedDbContext db, UserManager<IdentityUser>
                     employee.EmployeeCode + ") has a manager-approved " + leave.LeaveType + " leave request.", ct);
             }
         }
-        else if (leave.Status == "PendingHR")
+        else if (leave.Status == "PendingHR" || leave.Status == "Pending")
         {
             if (!isHr && !isSuperAdmin) return Forbid();
             if (decision == "Approved")
