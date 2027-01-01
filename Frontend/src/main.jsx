@@ -206,11 +206,11 @@ function AdminUsers({ csrfToken }) {
       <label htmlFor="new-user-email">Email (required)</label>
       <input id="new-user-email" type="email" required value={email} onChange={e => setEmail(e.target.value)} />
       <label htmlFor="new-user-login">Login User ID</label>
-      <input id="new-user-login" type="text" maxLength="64" value={loginId} onChange={e => setLoginId(e.target.value)} placeholder="e.g. HRAdmin / EmployeeAdmin (no spaces)" />
+      <input id="new-user-login" type="text" maxLength="64" value={loginId} onChange={e => setLoginId(e.target.value)} placeholder="e.g. HR Admin / Employee Admin" />
       <label htmlFor="new-user-password">Temporary password</label>
       <input id="new-user-password" type="password" minLength="12" required value={password} onChange={e => setPassword(e.target.value)} />
       <label htmlFor="new-user-role">Role</label>
-      <select id="new-user-role" value={role} onChange={e => setRole(e.target.value)}>
+      <select id="new-user-role" value={role} onChange={e => { const next = e.target.value; setRole(next); setLoginId(next === 'HR' ? 'HR Admin' : next === 'Employee' ? 'Employee Admin' : ''); }}>
         <option>Employee</option><option>HR</option><option>Management</option><option>Admin</option><option>SuperAdmin</option>
       </select>
       {role === 'Employee' && <><label htmlFor="new-user-code">Employee Code</label>
