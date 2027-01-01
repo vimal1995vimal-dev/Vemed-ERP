@@ -82,8 +82,14 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy("HrManagement", policy => policy.RequireRole(VemedRoles.HrManagementAdmin.Split(',')));
     options.AddPolicy("HrAdmin", policy => policy.RequireRole(VemedRoles.HrAdmin.Split(',')));
 });
+var configuredFrontendOrigins = builder.Configuration["Frontend:Origins"]
+    ?? builder.Configuration["Frontend:Origin"]
+    ?? "http://localhost:5173";
+var frontendOrigins = configuredFrontendOrigins.Split(
+    ',',
+    StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 builder.Services.AddCors(options => options.AddPolicy("Frontend", policy =>
-    policy.WithOrigins(builder.Configuration["Frontend:Origin"] ?? "http://localhost:5173")
+    policy.WithOrigins(frontendOrigins)
           .AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
 
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
