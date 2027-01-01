@@ -831,7 +831,18 @@ function PayrollWorkspace({ csrfToken, roles }) {
   }
   async function saveSalary(event) {
     event.preventDefault();setError('');setMessage('');
-    try { await send('/api/payroll/salary-structures',{employeeId:Number(employeeId),effectiveFrom,effectiveTo:null,basicMonthly:Number(basic),hraMonthly:Number(hra),otherAllowancesMonthly:Number(allowances),otherDeductionsMonthly:Number(fixedDeductions)});
+    const selectedEmployee = employees.find(e => String(e.id) === String(employeeId) && e.isActive);
+    const amounts = { basicMonthly: Number(basic), hraMonthly: Number(hra),
+      otherAllowancesMonthly: Number(allowances), otherDeductionsMonthly: Number(fixedDeductions) };
+    if (!selectedEmployee) { setError('Select an active employee before saving the salary structure.'); return; }
+    if (!effectiveFrom) { setError('Effective From date is required.'); return; }
+    if (Object.values(amounts).some(value => !Number.isFinite(value) || value < 0 || value > 100000000)) {
+      setError('Salary amounts must be valid values between 0 and 100,000,000.'); return;
+    }
+    if (amounts.otherDeductionsMonthly > amounts.basicMonthly + amounts.hraMonthly + amounts.otherAllowancesMonthly) {
+      setError('Fixed deductions cannot exceed fixed monthly earnings.'); return;
+    }
+    try { await send('/api/payroll/salary-structures',{employeeId:Number(employeeId),effectiveFrom,effectiveTo:null,...amounts});
       setMessage('Salary structure saved.'); }
     catch(e){setError(e.message);}
   }
@@ -877,7 +888,7 @@ function PayrollWorkspace({ csrfToken, roles }) {
     {isEmployee && <><h3>My finalized payslips</h3>{payslips.map((p,i)=><article key={i}><strong>{p.payrollMonth}/{p.payrollYear} · Net ₹{p.netPay}</strong><p>Gross ₹{p.grossPay} · Deductions ₹{p.totalDeductions} · Payable days {p.payableDays}/{p.calendarDays}</p><small>Basic ₹{p.basicPay} · HRA ₹{p.hraPay} · Allowances ₹{p.otherAllowances}</small></article>)}</>}
     {canManage && <>
       <form onSubmit={saveSalary}><h3>Set monthly salary structure</h3>
-        <label>Employee</label><select value={employeeId} onChange={e=>setEmployeeId(e.target.value)}>{employees.map(e=><option key={e.id} value={e.id}>{e.employeeCode} — {e.fullName}</option>)}</select>
+        <label>Employee</label><select value={employeeId} onChange={e=>setEmployeeId(e.target.value)}>{employees.filter(e=>e.isActive).map(e=><option key={e.id} value={e.id}>{e.employeeCode} — {e.fullName}</option>)}</select>
         <label>Effective from</label><input type="date" value={effectiveFrom} onChange={e=>setEffectiveFrom(e.target.value)} required/>
         <label>Basic monthly</label><input type="number" min="0" step="0.01" value={basic} onChange={e=>setBasic(e.target.value)}/>
         <label>HRA monthly</label><input type="number" min="0" step="0.01" value={hra} onChange={e=>setHra(e.target.value)}/>
