@@ -1022,10 +1022,10 @@ function App() {
     else setSessionError('Logout failed. Please retry.');
   }
 
-  if (checking) return <main className="shell"><header><div className="brand"><img src="https://www.vemedpharmaceuticals.com/images/icon/mean.png" alt="Vemed Pharmaceuticals logo" /><span className="brand-copy"><strong>VEMED</strong><em>PHARMACEUTICALS</em><small>ERP PORTAL</small></span></div></header><p>Checking secure session…</p></main>;
+  if (checking) return <main className="shell"><header><div className="brand"><img src="/vemed-logo.svg" alt="Vemed Pharmaceuticals logo" /></div></header><p>Checking secure session…</p></main>;
 
   return <main className="shell">
-    <header><div className="brand"><img src="https://www.vemedpharmaceuticals.com/images/icon/mean.png" alt="Vemed Pharmaceuticals logo" /><span className="brand-copy"><strong>VEMED</strong><em>PHARMACEUTICALS</em><small>ERP PORTAL</small></span></div><div className="subtitle">GIDC Estate Saykha, Bharuch, Gujarat · Human Resources · Attendance · Payroll</div></header>
+    <header><div className="brand"><img src="/vemed-logo.svg" alt="Vemed Pharmaceuticals logo" /></div><div className="subtitle">GIDC Estate Saykha, Bharuch, Gujarat · Human Resources · Attendance · Payroll</div></header>
     {session ? <>
       <div className="app-layout">
         <aside className="app-sidebar">
