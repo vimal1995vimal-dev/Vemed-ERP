@@ -792,13 +792,22 @@ function PayrollWorkspace({ csrfToken, roles }) {
       setPayslips(d);
     }
     if (canManage || canApprove) {
-      const [er, pr, ar] = await Promise.all([
-        fetch(`${apiBase}/api/employees?pageSize=200`, { credentials: 'include' }),
+      const [pr, ar, firstEmployeeResponse] = await Promise.all([
         fetch(`${apiBase}/api/payroll/${year}/${month}`, { credentials: 'include' }),
-        fetch(`${apiBase}/api/payroll/${year}/${month}/attendance-summary`, { credentials: 'include' })
+        fetch(`${apiBase}/api/payroll/${year}/${month}/attendance-summary`, { credentials: 'include' }),
+        fetch(`${apiBase}/api/employees?page=1&pageSize=200`, { credentials: 'include' })
       ]);
-      if (!er.ok || !pr.ok || !ar.ok) throw new Error('Could not load payroll, employees or monthly attendance summary.');
-      const employeePage = await er.json(); const e = employeePage.items || []; setEmployees(e); setEntries(await pr.json());
+      if (!pr.ok || !ar.ok || !firstEmployeeResponse.ok) throw new Error('Could not load payroll, employees or monthly attendance summary.');
+      const firstEmployeePage = await firstEmployeeResponse.json();
+      const e = [...(firstEmployeePage.items || [])];
+      const totalEmployeePages = Math.ceil((firstEmployeePage.total || e.length) / 200);
+      for (let page = 2; page <= totalEmployeePages; page++) {
+        const employeeResponse = await fetch(`${apiBase}/api/employees?page=${page}&pageSize=200`, { credentials: 'include' });
+        if (!employeeResponse.ok) throw new Error('Could not load all employees for payroll.');
+        const employeePage = await employeeResponse.json();
+        e.push(...(employeePage.items || []));
+      }
+      setEmployees(e); setEntries(await pr.json());
       const attendanceData = await ar.json(); setAttendanceSummary(attendanceData.items || []);
       const monthDays = new Date(year, month, 0).getDate();
       setPayrollInputs(current => {
