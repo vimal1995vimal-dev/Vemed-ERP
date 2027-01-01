@@ -161,6 +161,9 @@ public sealed class VemedDbContext(DbContextOptions<VemedDbContext> options)
             entity.Property(x => x.Status).HasMaxLength(20).IsRequired();
             entity.Property(x => x.ReviewerComment).HasMaxLength(1000);
             entity.Property(x => x.ReviewedByUserId).HasMaxLength(450);
+            entity.Property(x => x.ManagerReviewerComment).HasMaxLength(1000);
+            entity.Property(x => x.ManagerReviewedByUserId).HasMaxLength(450);
+            entity.HasOne<IdentityUser>().WithMany().HasForeignKey(x => x.ManagerReviewedByUserId).OnDelete(DeleteBehavior.Restrict);
             entity.HasOne<Employee>().WithMany().HasForeignKey(x => x.EmployeeId).OnDelete(DeleteBehavior.Restrict);
             entity.HasOne<IdentityUser>().WithMany().HasForeignKey(x => x.ReviewedByUserId).OnDelete(DeleteBehavior.Restrict);
         });
