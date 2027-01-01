@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using VemedERP.Api.Data;
 using VemedERP.Api.Models;
 using VemedERP.Api.Security;
@@ -105,7 +106,17 @@ public sealed class PayrollController(VemedDbContext db) : ControllerBase
             });
         }
         db.PayrollEntries.AddRange(entries);
-        await db.SaveChangesAsync(ct);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException postgres &&
+            postgres.SqlState == PostgresErrorCodes.UniqueViolation)
+        {
+            // The unique employee/year/month index is the final guard against two
+            // concurrent payroll-generation requests for the same employee period.
+            return Conflict(new { message = "Payroll was created concurrently for one or more employees in this period. Refresh the payroll list before retrying." });
+        }
         return Ok(new { year, month, created = entries.Count, status = "Draft" });
     }
 
