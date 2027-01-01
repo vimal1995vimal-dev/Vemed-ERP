@@ -784,6 +784,8 @@ function PayrollWorkspace({ csrfToken, roles }) {
   const canManage = roles.some(x => ['HR','Admin','SuperAdmin'].includes(x));
   const canApprove = roles.some(x => ['Management','SuperAdmin'].includes(x));
   const canHrReview = roles.some(x => ['HR','SuperAdmin'].includes(x));
+  const activeEmployeeCount = employees.filter(e => e.isActive).length;
+  const attendanceSummaryMissingCount = employees.filter(e => e.isActive && !attendanceSummary.some(a => a.id === e.id)).length;
   async function load() {
     if (isEmployee) {
       const r = await fetch(`${apiBase}/api/payroll/mine`, { credentials: 'include' });
@@ -898,6 +900,7 @@ function PayrollWorkspace({ csrfToken, roles }) {
           <label>Payroll month<select value={month} onChange={e=>setMonth(Number(e.target.value))}>{['January','February','March','April','May','June','July','August','September','October','November','December'].map((name,i)=><option key={name} value={i+1}>{name}</option>)}</select></label>
         </div>
         <p>Enter payable days and deductions separately for each employee. Defaults are full calendar-month days and zero deductions.</p>
+        {attendanceSummaryMissingCount > 0 && <p className="message error" role="alert">Cannot generate payroll: attendance summary missing for {attendanceSummaryMissingCount} of {activeEmployeeCount} active employees. Refresh payroll data and verify the summary.</p>}
         <label className="checkbox-row"><input type="checkbox" checked={attendanceReviewed} onChange={event=>setAttendanceReviewed(event.target.checked)}/> I confirm attendance, missing days and approved leave have been reviewed for this payroll month.</label>
         {employees.filter(e=>e.isActive).map(e => {
           const input = payrollInputs[e.id] || { payableDays: String(new Date(year, month, 0).getDate()), pf:'0', esi:'0', pt:'0', tds:'0' };
@@ -912,7 +915,7 @@ function PayrollWorkspace({ csrfToken, roles }) {
             <label>TDS</label><input aria-label={e.employeeCode + ' TDS'} type="number" min="0" step="0.01" value={input.tds} onChange={event=>updatePayrollInput(e.id,'tds',event.target.value)}/>
           </article>;
         })}
-        <button type="submit" disabled={!employees.some(e=>e.isActive) || !attendanceReviewed}>Generate draft for active employees</button>
+        <button type="submit" disabled={!activeEmployeeCount || !attendanceReviewed || attendanceSummaryMissingCount > 0}>Generate draft for active employees</button>
       </form>
       <small>PF, ESI, professional tax and TDS remain manual values. Validate statutory eligibility and rates with your payroll accountant before approval; this screen does not calculate legal deductions automatically.</small>
     </>}
