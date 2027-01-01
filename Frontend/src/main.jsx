@@ -457,7 +457,7 @@ function LeaveApprovals({ csrfToken }) {
       {item.status === 'PendingManager' || item.status === 'PendingHR' || item.status === 'Pending' ? <div className="leave-actions">
         <button type="button" disabled={busyId === item.id} onClick={() => decide(item, 'Approved')}>Approve</button>
         <button type="button" disabled={busyId === item.id} onClick={() => decide(item, 'Rejected')}>Reject</button>
-      </div>}
+      </div> : null}
       {item.managerReviewerComment && <small>Manager review: {item.managerReviewerComment}</small>}{item.reviewerComment && <small>HR review: {item.reviewerComment}</small>}
     </article>)}
   </section>;
