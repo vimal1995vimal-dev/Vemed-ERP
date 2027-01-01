@@ -837,6 +837,11 @@ function PayrollWorkspace({ csrfToken, roles }) {
     event.preventDefault();setError('');setMessage('');
     try {
       const activeEmployees = employees.filter(e=>e.isActive);
+      const missingAttendance = activeEmployees.filter(e => !attendanceSummary.some(a => a.id === e.id));
+      if (missingAttendance.length) {
+        const codes = missingAttendance.slice(0, 10).map(e => e.employeeCode).join(', ');
+        throw new Error(`Attendance summary is missing for ${missingAttendance.length} employee(s): ${codes}${missingAttendance.length > 10 ? ', …' : ''}. Refresh payroll data before generating drafts.`);
+      }
       const monthDays = new Date(year, month, 0).getDate();
       const items = activeEmployees.map(e => {
         const input = payrollInputs[e.id] || {};
