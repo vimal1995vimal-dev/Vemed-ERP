@@ -888,6 +888,11 @@ namespace VemedERP.Api.Migrations
 
             modelBuilder.Entity("VemedERP.Api.Models.Employee", b =>
                 {
+                    b.HasOne("VemedERP.Api.Models.Employee", null)
+                        .WithMany()
+                        .HasForeignKey("ReportingManagerEmployeeId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
