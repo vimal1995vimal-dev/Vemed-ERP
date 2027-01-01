@@ -56,6 +56,61 @@ public sealed class AttendanceController(VemedDbContext db) : ControllerBase
         return Ok(new { date = day, page, pageSize, total, items });
     }
 
+    [HttpGet("daily-detail")]
+    [Authorize(Roles = VemedRoles.HrManagementAdmin)]
+    public async Task<IActionResult> DailyDetail(DateOnly from, DateOnly to, int? employeeId, CancellationToken ct)
+    {
+        if (to < from || to.DayNumber - from.DayNumber > 30)
+            return BadRequest(new { message = "Select a valid date range of up to 31 calendar days." });
+
+        var employeesQuery = db.Employees.AsNoTracking().AsQueryable();
+        if (employeeId.HasValue) employeesQuery = employeesQuery.Where(x => x.Id == employeeId.Value);
+        var employees = await employeesQuery
+            .Select(x => new { x.Id, x.EmployeeCode, EmployeeName = x.FullName })
+            .OrderBy(x => x.EmployeeCode).ToListAsync(ct);
+        var records = await db.AttendanceRecords.AsNoTracking()
+            .Where(x => x.AttendanceDate >= from && x.AttendanceDate <= to &&
+                (!employeeId.HasValue || x.EmployeeId == employeeId.Value))
+            .Select(x => new { x.Id, x.EmployeeId, x.AttendanceDate, x.Status, x.InTime, x.OutTime, x.Source, x.Note })
+            .ToListAsync(ct);
+        var assignments = await db.EmployeeShiftAssignments.AsNoTracking()
+            .Where(x => x.EffectiveFrom <= to && (!x.EffectiveTo.HasValue || x.EffectiveTo.Value >= from) &&
+                (!employeeId.HasValue || x.EmployeeId == employeeId.Value))
+            .Join(db.WorkShifts.AsNoTracking(), a => a.WorkShiftId, s => s.Id,
+                (a, s) => new { a.EmployeeId, a.EffectiveFrom, a.EffectiveTo, s.Name, s.StartTime, s.EndTime, s.BreakMinutes, s.GraceMinutes })
+            .ToListAsync(ct);
+
+        var items = employees.Select(employee => new
+        {
+            employee.Id, employee.EmployeeCode, employee.EmployeeName,
+            Days = records.Where(x => x.EmployeeId == employee.Id).OrderBy(x => x.AttendanceDate).Select(record =>
+            {
+                var shift = assignments.FirstOrDefault(x => x.EmployeeId == employee.Id &&
+                    x.EffectiveFrom <= record.AttendanceDate &&
+                    (!x.EffectiveTo.HasValue || x.EffectiveTo.Value >= record.AttendanceDate));
+                var actualIn = record.InTime.HasValue ? (int?)record.InTime.Value.ToTimeSpan().TotalMinutes : null;
+                var actualOut = record.OutTime.HasValue ? (int?)record.OutTime.Value.ToTimeSpan().TotalMinutes : null;
+                var expectedIn = shift is null ? (int?)null : (int)shift.StartTime.ToTimeSpan().TotalMinutes;
+                var expectedOut = shift is null ? (int?)null : (int)shift.EndTime.ToTimeSpan().TotalMinutes;
+                var overnight = shift is not null && expectedOut <= expectedIn;
+                if (actualOut.HasValue && actualIn.HasValue && actualOut < actualIn) actualOut += 1440;
+                var scheduledOut = expectedOut.HasValue ? expectedOut + (overnight ? 1440 : 0) : null;
+                var worked = actualIn.HasValue && actualOut.HasValue
+                    ? Math.Max(0, actualOut.Value - actualIn.Value - (shift?.BreakMinutes ?? 0)) : (int?)null;
+                return new
+                {
+                    record.Id, record.AttendanceDate, record.Status, record.InTime, record.OutTime, record.Source, record.Note,
+                    ShiftName = shift?.Name,
+                    LateComing = actualIn.HasValue && expectedIn.HasValue && actualIn > expectedIn + shift!.GraceMinutes,
+                    EarlyLeaving = actualOut.HasValue && scheduledOut.HasValue && actualOut < scheduledOut,
+                    NetWorkingMinutes = worked
+                };
+            }).ToList()
+        }).ToList();
+
+        return Ok(new { from, to, items });
+    }
+
     [HttpGet("monthly-summary")]
     [Authorize(Roles = VemedRoles.HrManagementAdmin)]
     public async Task<IActionResult> MonthlySummary(DateOnly? from, DateOnly? to, CancellationToken ct)
