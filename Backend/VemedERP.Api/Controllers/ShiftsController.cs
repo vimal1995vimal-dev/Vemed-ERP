@@ -69,6 +69,46 @@ public sealed class ShiftsController(VemedDbContext db) : ControllerBase
             assignment.WorkShiftId, assignment.EffectiveFrom, assignment.EffectiveTo });
     }
 
+    [HttpGet("assignments")]
+    [Authorize(Roles = VemedRoles.HrManagementAdmin)]
+    public async Task<IActionResult> ListAssignments(int? employeeId, DateOnly? date, CancellationToken ct)
+    {
+        if (employeeId.HasValue && employeeId.Value <= 0)
+            return BadRequest(new { message = "Employee ID must be positive." });
+
+        var query = db.EmployeeShiftAssignments.AsNoTracking()
+            .Where(x => !employeeId.HasValue || x.EmployeeId == employeeId.Value);
+
+        if (date.HasValue)
+            query = query.Where(x => x.EffectiveFrom <= date.Value &&
+                (!x.EffectiveTo.HasValue || x.EffectiveTo.Value >= date.Value));
+
+        var items = await query
+            .Join(db.Employees.AsNoTracking(), assignment => assignment.EmployeeId, employee => employee.Id,
+                (assignment, employee) => new { assignment, employee })
+            .Join(db.WorkShifts.AsNoTracking(), item => item.assignment.WorkShiftId, shift => shift.Id,
+                (item, shift) => new
+                {
+                    item.assignment.Id,
+                    item.assignment.EmployeeId,
+                    item.employee.EmployeeCode,
+                    EmployeeName = item.employee.FullName,
+                    item.assignment.WorkShiftId,
+                    ShiftName = shift.Name,
+                    shift.StartTime,
+                    shift.EndTime,
+                    shift.BreakMinutes,
+                    shift.GraceMinutes,
+                    item.assignment.EffectiveFrom,
+                    item.assignment.EffectiveTo
+                })
+            .OrderBy(x => x.EmployeeCode)
+            .ThenByDescending(x => x.EffectiveFrom)
+            .ToListAsync(ct);
+
+        return Ok(items);
+    }
+
     [HttpGet("mine")]
     [Authorize(Roles = VemedRoles.Employee)]
     public async Task<IActionResult> Mine(CancellationToken ct)
