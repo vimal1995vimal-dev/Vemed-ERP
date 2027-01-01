@@ -362,6 +362,9 @@ namespace VemedERP.Api.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
 
+                    b.Property<int?>("ReportingManagerEmployeeId")
+                        .HasColumnType("integer");
+
                     b.Property<string>("UserId")
                         .HasMaxLength(450)
                         .HasColumnType("character varying(450)");
@@ -370,6 +373,8 @@ namespace VemedERP.Api.Migrations
 
                     b.HasIndex("EmployeeCode")
                         .IsUnique();
+
+                    b.HasIndex("ReportingManagerEmployeeId");
 
                     b.HasIndex("UserId")
                         .IsUnique()
@@ -886,6 +891,11 @@ namespace VemedERP.Api.Migrations
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("VemedERP.Api.Models.Employee", null)
+                        .WithMany()
+                        .HasForeignKey("ReportingManagerEmployeeId")
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
