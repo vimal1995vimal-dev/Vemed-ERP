@@ -646,7 +646,8 @@ function PayrollWorkspace({ csrfToken, roles }) {
   const [message, setMessage] = useState('');
   const isEmployee = roles.includes('Employee');
   const canManage = roles.some(x => ['HR','Admin','SuperAdmin'].includes(x));
-  const canApprove = roles.some(x => ['Management','Admin','SuperAdmin'].includes(x));
+  const canApprove = roles.some(x => ['Management','SuperAdmin'].includes(x));
+  const canHrReview = roles.some(x => ['HR','SuperAdmin'].includes(x));
   async function load() {
     if (isEmployee) {
       const r = await fetch(`${apiBase}/api/payroll/mine`, { credentials: 'include' });
@@ -752,7 +753,8 @@ function PayrollWorkspace({ csrfToken, roles }) {
       <strong>{p.employeeCode} — {p.fullName}</strong><p>Gross ₹{p.grossPay} · Deduction ₹{p.totalDeductions} · Net ₹{p.netPay} · {p.status}</p>
       <small>Days: {p.payableDays}/{p.calendarDays} · Basic ₹{p.basicPay} · HRA ₹{p.hraPay} · Allowances ₹{p.otherAllowances}</small>
       <small>Other ₹{p.otherDeductions} · PF ₹{p.pfDeduction} · ESI ₹{p.esiDeduction} · PT ₹{p.professionalTax} · TDS ₹{p.tdsDeduction}</small>
-      {p.status==='Draft' && canApprove && <button type="button" onClick={()=>transition(p.id,'approve')}>Approve</button>}
+      {p.status==='Draft' && canHrReview && <button type="button" onClick={()=>transition(p.id,'hr-review')}>HR Review</button>}
+      {p.status==='HRReviewed' && canApprove && <button type="button" onClick={()=>transition(p.id,'approve')}>Management Approve</button>}
       {p.status==='Approved' && roles.some(x => ['Admin','SuperAdmin'].includes(x)) && <button type="button" onClick={()=>transition(p.id,'finalize')}>Finalize</button>}
     </article>)}</>}
   </section>;
