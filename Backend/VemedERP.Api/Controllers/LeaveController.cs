@@ -162,7 +162,7 @@ public sealed class LeaveController(VemedDbContext db, UserManager<IdentityUser>
                 leave.ReviewedByUserId = userId;
                 leave.ReviewedUtc = DateTime.UtcNow;
                 leave.ReviewerComment = comment;
-                await NotifyEmployee(employee.UserId, leave, "rejected", ct);
+                NotifyEmployee(employee.UserId, leave, "rejected");
             }
             else
             {
@@ -186,7 +186,7 @@ public sealed class LeaveController(VemedDbContext db, UserManager<IdentityUser>
             leave.ReviewedByUserId = userId;
             leave.ReviewedUtc = DateTime.UtcNow;
             leave.ReviewerComment = comment;
-            await NotifyEmployee(employee.UserId, leave, decision.ToLowerInvariant(), ct);
+            NotifyEmployee(employee.UserId, leave, decision.ToLowerInvariant());
         }
         else
         {
@@ -206,7 +206,7 @@ public sealed class LeaveController(VemedDbContext db, UserManager<IdentityUser>
             });
     }
 
-    private void NotifyEmployee(string? employeeUserId, LeaveRequest leave, string decision, CancellationToken ct)
+    private void NotifyEmployee(string? employeeUserId, LeaveRequest leave, string decision)
     {
         if (string.IsNullOrWhiteSpace(employeeUserId)) return;
         db.UserNotifications.Add(new UserNotification
