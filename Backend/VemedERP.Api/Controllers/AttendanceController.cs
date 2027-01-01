@@ -62,8 +62,6 @@ public sealed class AttendanceController(VemedDbContext db) : ControllerBase
         var status = request.Status?.Trim();
         if (string.IsNullOrWhiteSpace(status) || !AllowedStatuses.Contains(status, StringComparer.Ordinal))
             return BadRequest(new { message = "Invalid attendance status." });
-        if (request.InTime.HasValue && request.OutTime.HasValue && request.OutTime <= request.InTime)
-            return BadRequest(new { message = "Out time must be later than in time." });
         if (date > DateOnly.FromDateTime(DateTime.UtcNow))
             return BadRequest(new { message = "Future attendance cannot be recorded." });
         if (request.Note is { Length: > 500 })
@@ -76,6 +74,18 @@ public sealed class AttendanceController(VemedDbContext db) : ControllerBase
 
         var employee = await db.Employees.SingleOrDefaultAsync(x => x.Id == employeeId, ct);
         if (employee is null) return NotFound(new { message = "Employee not found." });
+        if (request.InTime.HasValue && request.OutTime.HasValue && request.OutTime <= request.InTime)
+        {
+            var overnightShiftAssigned = await db.EmployeeShiftAssignments
+                .Join(db.WorkShifts, assignment => assignment.WorkShiftId, shift => shift.Id,
+                    (assignment, shift) => new { assignment, shift })
+                .AnyAsync(x => x.assignment.EmployeeId == employeeId &&
+                    x.assignment.EffectiveFrom <= date &&
+                    (!x.assignment.EffectiveTo.HasValue || x.assignment.EffectiveTo.Value >= date) &&
+                    x.shift.EndTime <= x.shift.StartTime, ct);
+            if (!overnightShiftAssigned)
+                return BadRequest(new { message = "Out time must be later than in time unless the employee has an overnight shift assigned." });
+        }
         var record = await db.AttendanceRecords.SingleOrDefaultAsync(x =>
             x.EmployeeId == employeeId && x.AttendanceDate == date, ct);
         var now = DateTime.UtcNow;
