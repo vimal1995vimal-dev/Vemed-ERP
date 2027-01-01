@@ -553,7 +553,16 @@ function AttendanceAdmin({ csrfToken }) {
       fetch(`${apiBase}/api/attendance/monthly-summary?from=${monthStart}&to=${monthEnd}${department ? `&department=${encodeURIComponent(department)}` : ""}`, { credentials: 'include' })
     ]);
     if (!er.ok || !ar.ok || !sr.ok || !mr.ok) throw new Error('Could not load employees, attendance, shifts or monthly summary.');
-    const employeePage = await er.json(); const e = employeePage.items || []; const a = await ar.json();
+    const employeePage = await er.json(); let e = employeePage.items || [];
+    const totalEmployees = employeePage.total || e.length;
+    for (let page = 2; e.length < totalEmployees; page++) {
+      const pageResponse = await fetch(`${apiBase}/api/employees?page=${page}&pageSize=200`, { credentials: 'include' });
+      if (!pageResponse.ok) throw new Error('Could not load all employees.');
+      const nextPage = await pageResponse.json();
+      if (!nextPage.items?.length) break;
+      e = e.concat(nextPage.items);
+    }
+    const a = await ar.json();
     const monthly = await mr.json();
     setEmployees(e); setItems(a.items || []); setAssignments(await sr.json());
     setMonthlySummary(monthly.items || []); setSummaryRange({ from: monthly.from, to: monthly.to });
