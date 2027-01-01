@@ -13,3 +13,86 @@
 @media(max-width:1050px){.app-layout{grid-template-columns:215px minmax(0,1fr);gap:18px}.app-sidebar{padding:18px 10px}}
 @media(max-width:760px){.shell{padding:0 14px 20px}.shell>header{height:auto;min-height:68px;align-items:flex-start;flex-direction:column;justify-content:center;gap:4px;padding:10px 0}.subtitle{font-size:10px}.app-layout{display:block;margin-top:14px}.app-sidebar{position:static;min-height:0;border-radius:13px;padding:12px;display:block}.sidebar-intro{padding:3px 7px 11px}.sidebar-intro strong{font-size:17px}.sidebar-intro small{display:none}.sidebar-group{display:flex;flex-wrap:wrap;gap:5px;margin-top:11px}.sidebar-label{width:100%;padding:0 7px 3px}.nav-item{width:auto;flex:0 0 auto;padding:8px 9px;font-size:10px}.nav-icon{width:auto}.sidebar-bottom{display:none}.topbar{margin:16px 0 12px}.topbar-user>span:nth-child(2){display:none}.signout-button{padding:7px 9px}.hero{min-height:132px;padding:22px;border-radius:13px}.hero-mark{font-size:65px}.import-panel{grid-template-columns:1fr;padding:17px;margin:13px 0;gap:15px}.modules{grid-template-columns:repeat(2,minmax(0,1fr))}footer{display:grid;gap:5px}}
 @media(max-width:420px){.modules{grid-template-columns:1fr}.hero h1{font-size:25px}.topbar>div:first-child>strong{font-size:14px}.signout-button{font-size:10px}}
+
+
+/* Vemed ERP visual refresh — cloud redesign */
+:root{
+  color-scheme:light;
+  --navy:#102f50;--blue:#1769aa;--ink:#142f49;--muted:#667b90;
+  --line:#dce6ef;--surface:#fff;--soft:#f3f7fb;
+  font-family:Inter,"DM Sans",system-ui,-apple-system,sans-serif;
+}
+body{background:#f2f6fa;color:var(--ink);letter-spacing:-.01em}
+.shell{padding:0 clamp(14px,2.8vw,42px) 28px}
+.shell>header{max-width:1720px;height:82px;border-bottom:1px solid #dce6ef}
+.brand img{width:46px;height:46px}
+.brand .brand-copy strong{font-size:21px;letter-spacing:1.8px}
+.subtitle{font-size:11px;font-weight:600;color:#6b8095}
+.app-layout{max-width:1720px;grid-template-columns:258px minmax(0,1fr);gap:28px;margin-top:22px}
+.app-sidebar{background:linear-gradient(165deg,#102f50 0%,#17466f 100%);border:1px solid #214f76;border-radius:20px;padding:23px 15px;box-shadow:0 18px 42px #173e601c}
+.sidebar-intro{padding:7px 13px 23px}
+.sidebar-intro strong{font-size:23px;letter-spacing:-.8px}
+.sidebar-group{gap:5px;margin-top:22px}
+.sidebar-label{font-size:9px;letter-spacing:1.7px;color:#91b2d0;padding:0 13px 8px}
+.nav-item{min-height:42px;border-radius:11px;padding:10px 13px;font-size:12px;color:#dce9f5}
+.nav-item.active{background:#f7fbff;color:#123d63;box-shadow:0 6px 16px #071d3824;font-weight:800}
+.nav-item:hover:not(.active){background:#ffffff16}
+.nav-icon{font-size:17px;width:21px}
+.workspace-main{min-width:0}
+.topbar{min-height:58px;margin-bottom:18px}
+.topbar-overline{font-size:9px;letter-spacing:1.7px;color:#7790a8}
+.topbar>div:first-child>strong{font-size:18px;letter-spacing:-.5px}
+.avatar{width:38px;height:38px;background:#e2effa;color:#145b91}
+.signout-button{border-radius:10px;padding:9px 13px;font-size:11px}
+.hero{min-height:174px;padding:30px 36px;border-radius:20px;background:linear-gradient(112deg,#103456 0%,#145887 58%,#287eb0 100%);box-shadow:0 16px 36px #123c6024}
+.hero h1{font-size:clamp(27px,3vw,38px);letter-spacing:-1.3px}
+.hero p{font-size:13px}
+.hero .eyebrow{font-size:9px;letter-spacing:2px}
+.hero-mark{font-size:118px}
+.import-panel{border:1px solid #dfe8f0;border-radius:17px;padding:26px;gap:28px;box-shadow:0 7px 24px #1a42600a;margin:20px 0}
+.import-panel h2{font-size:21px;letter-spacing:-.6px}
+.import-panel h3{font-size:15px}
+.import-panel p,.import-panel small{font-size:12px}
+.import-panel label{font-size:11px;color:#3e5870}
+.import-panel input,.import-panel select,.import-panel textarea{border-color:#d7e2ec;border-radius:10px;background:#f9fbfd;min-height:44px;font-size:12px;padding:11px 13px}
+.import-panel input:focus,.import-panel select:focus,.import-panel textarea:focus{border-color:#3987bd;box-shadow:0 0 0 4px #2384c51a}
+.import-panel button,.hero button{border-radius:10px;min-height:42px;background:#155d91;padding:11px 17px;font-size:11px;box-shadow:0 4px 10px #155d9118}
+.import-panel button:hover,.hero button:hover{background:#104a75}
+.modules{grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:15px;margin:20px 0}
+.modules article{position:relative;overflow:hidden;border:1px solid #dfe8f0;border-radius:16px;padding:21px;background:linear-gradient(155deg,#fff,#fbfdff);box-shadow:0 6px 20px #193e5c09}
+.modules article:after{content:"";position:absolute;width:76px;height:76px;right:-38px;top:-38px;border-radius:50%;background:#eaf3fa}
+.modules h2{font-size:15px;letter-spacing:-.3px}
+.modules p{font-size:11px}
+.metric-grid{gap:14px}
+.metric-grid article{border:1px solid #dfe8f0;border-radius:15px;padding:19px;box-shadow:0 5px 18px #193e5c08}
+.metric-grid article strong{font-size:28px;color:#1769aa}
+.user-list article,.leave-list article{border:1px solid #e0e9f1;border-radius:13px;background:#fbfdff;padding:16px}
+.message{border-radius:11px;padding:13px 15px}
+.auth-panel{border:1px solid #dfe8f0;border-radius:19px;padding:30px;box-shadow:0 12px 36px #173e6010}
+footer{max-width:1720px;border-color:#dce6ef;font-size:10px}
+a{color:#1769aa}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #64a9d8;outline-offset:2px}
+@media(max-width:1050px){.app-layout{grid-template-columns:224px minmax(0,1fr);gap:20px}.app-sidebar{padding:18px 11px}}
+@media(max-width:760px){
+ .shell{padding:0 13px 20px}
+ .shell>header{min-height:72px;padding:9px 0}
+ .app-layout{margin-top:13px}
+ .app-sidebar{border-radius:15px;padding:13px}
+ .sidebar-intro{padding:3px 8px 12px}
+ .sidebar-group{margin-top:12px}
+ .nav-item{min-height:37px;border-radius:9px;padding:8px 10px}
+ .topbar{min-height:46px;margin:14px 0 12px}
+ .hero{min-height:138px;padding:22px;border-radius:15px}
+ .hero-mark{font-size:72px}
+ .import-panel{padding:18px;border-radius:14px;margin:14px 0;gap:16px}
+ .modules{gap:10px}
+ .modules article{padding:16px;border-radius:13px}
+ .metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .auth-panel{padding:20px;margin:22px auto}
+}
+@media(max-width:420px){
+ .subtitle{line-height:1.45}
+ .hero h1{font-size:25px}
+ .modules{grid-template-columns:1fr}
+ .metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
