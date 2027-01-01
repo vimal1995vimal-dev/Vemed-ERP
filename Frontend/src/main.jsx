@@ -141,6 +141,7 @@ function EmployeeImport({ csrfToken }) {
 function AdminUsers({ csrfToken }) {
   const [items, setItems] = useState([]);
   const [email, setEmail] = useState('');
+  const [loginId, setLoginId] = useState('');
   const [password, setPassword] = useState('');
   const [role, setRole] = useState('Employee');
   const [employeeCode, setEmployeeCode] = useState('');
@@ -224,7 +225,7 @@ function AdminUsers({ csrfToken }) {
       <strong>{user.userName || user.email}</strong><p>{user.email} · {(user.roles || []).join(', ')} · {user.employee?.employeeCode || 'No employee link'} · {user.isLocked ? 'Inactive' : 'Active'}</p>
       <label>Change role</label>
       <select value={user.roles?.[0] || 'Employee'} onChange={e => changeRole(user, e.target.value)}>
-        <option>Employee</option><option>HR</option><option>Management</option><option>Admin</option>
+        <option>Employee</option><option>HR</option><option>Management</option><option>Admin</option><option>SuperAdmin</option>
       </select>
       <button type="button" onClick={() => setUserStatus(user, user.isLocked)}> {user.isLocked ? 'Activate' : 'Deactivate'} </button>
     </article>)}</div>
@@ -287,7 +288,7 @@ function EmployeeSelfService({ csrfToken }) {
 
 
 function EmployeeLeave({ csrfToken }) {
-  const [leaveType, setLeaveType] = useState('Annual');
+  const [leaveType, setLeaveType] = useState('PL');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [reason, setReason] = useState('');
