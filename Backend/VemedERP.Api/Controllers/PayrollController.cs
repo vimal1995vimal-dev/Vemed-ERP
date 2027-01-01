@@ -215,7 +215,7 @@ public sealed class PayrollController(VemedDbContext db) : ControllerBase
                 (p, e) => new { p.Id, p.EmployeeId, e.EmployeeCode, e.FullName, p.PayrollYear, p.PayrollMonth,
                     p.CalendarDays, p.PayableDays, p.BasicPay, p.HraPay, p.OtherAllowances, p.GrossPay,
                     p.OtherDeductions, p.PfDeduction, p.EsiDeduction, p.ProfessionalTax, p.TdsDeduction,
-                    p.TotalDeductions, p.NetPay, p.Status, p.ReviewedUtc, p.ManagementApprovedUtc })
+                    p.TotalDeductions, p.NetPay, p.Status, p.ReviewedUtc, p.ManagementApprovedUtc, p.FinalizedByUserId, p.FinalizedUtc })
             .OrderBy(x => x.EmployeeCode).ToListAsync(ct);
         return Ok(items);
     }
@@ -256,6 +256,8 @@ public sealed class PayrollController(VemedDbContext db) : ControllerBase
         if (entry is null) return NotFound();
         if (entry.Status != "Approved") return Conflict(new { message = "Only Approved payroll can be finalized." });
         entry.Status = "Finalized";
+        entry.FinalizedByUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        entry.FinalizedUtc = DateTime.UtcNow;
         await db.SaveChangesAsync(ct);
         return Ok(new { entry.Id, entry.Status });
     }
