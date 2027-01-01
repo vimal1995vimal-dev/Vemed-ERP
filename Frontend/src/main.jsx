@@ -502,6 +502,7 @@ function AttendanceDailyDetail({ date, employees, department }) {
     } catch (e) { setError(e.message); }
     finally { setBusy(false); }
   }
+  useEffect(() => { setEmployeeId(''); }, [department]);
   useEffect(() => { load(); }, [date, employeeId, department]);
   const fmtMinutes = value => value == null ? '—' : Math.floor(value / 60) + 'h ' + (value % 60) + 'm';
   return <div className="leave-list">
@@ -556,7 +557,7 @@ function AttendanceAdmin({ csrfToken }) {
     const monthly = await mr.json();
     setEmployees(e); setItems(a.items || []); setAssignments(await sr.json());
     setMonthlySummary(monthly.items || []); setSummaryRange({ from: monthly.from, to: monthly.to });
-    if (!employeeId && e.length) setEmployeeId(String(e[0].id));
+    if (!employeeId && e.length) { const first = department ? e.find(x => x.department === department) : e[0]; setEmployeeId(first ? String(first.id) : ''); }
   }
   useEffect(() => { load().catch(e => setError(e.message)); }, [date, department]);
   async function exportMonthlySummary() {
@@ -594,7 +595,7 @@ function AttendanceAdmin({ csrfToken }) {
     } catch (e) { setError(e.message); }
   }
   return <section className="import-panel"><p className="eyebrow">HR ATTENDANCE REGISTER</p><h2>Daily attendance</h2>
-    <div className="filter-row"><label htmlFor="att-department">Department filter</label><select id="att-department" value={department} onChange={e => setDepartment(e.target.value)}><option value="">All departments</option>{[...new Set(employees.map(e => e.department).filter(Boolean))].sort().map(d => <option key={d} value={d}>{d}</option>)}</select></div>
+    <div className="filter-row"><label htmlFor="att-department">Department filter</label><select id="att-department" value={department} onChange={e => { setDepartment(e.target.value); setEmployeeId(""); }}><option value="">All departments</option>{[...new Set(employees.map(e => e.department).filter(Boolean))].sort().map(d => <option key={d} value={d}>{d}</option>)}</select></div>
     <form onSubmit={save}>
       <label htmlFor="att-date">Attendance date</label><input id="att-date" type="date" value={date} onChange={e => setDate(e.target.value)} required />
       <label htmlFor="att-employee">Employee</label><select id="att-employee" value={employeeId} onChange={e => setEmployeeId(e.target.value)} required>
