@@ -481,6 +481,7 @@ function AttendanceEmployee() {
 
 function AttendanceAdmin({ csrfToken }) {
   const [employees, setEmployees] = useState([]);
+  const [assignments, setAssignments] = useState([]);
   const [items, setItems] = useState([]);
   const [employeeId, setEmployeeId] = useState('');
   const [date, setDate] = useState(new Date().toISOString().slice(0,10));
@@ -577,6 +578,9 @@ function ShiftManagement({ csrfToken }) {
       if (!refreshed.ok) throw new Error('Could not refresh the default shift master.');
       s = await refreshed.json();
     }
+    const assignmentResponse = await fetch(`${apiBase}/api/shifts/assignments`, { credentials: 'include' });
+    if (!assignmentResponse.ok) throw new Error('Could not load employee shift history.');
+    setAssignments(await assignmentResponse.json());
     setShifts(s); setEmployees(e);
     if (!shiftId && s.length) setShiftId(String(s[0].id));
     if (!employeeId && e.length) setEmployeeId(String(e[0].id));
@@ -598,7 +602,7 @@ function ShiftManagement({ csrfToken }) {
   async function assign(event) {
     event.preventDefault(); setError(''); setMessage('');
     try { await post('/api/shifts/assignments', { employeeId: Number(employeeId), workShiftId: Number(shiftId), effectiveFrom, effectiveTo: null });
-      setMessage('Shift assigned to employee.'); }
+      setMessage('Shift assigned to employee.'); await load(); }
     catch(e) { setError(e.message); }
   }
   return <section className="import-panel"><p className="eyebrow">SHIFT MANAGEMENT</p><h2>Work shifts</h2>
@@ -617,6 +621,13 @@ function ShiftManagement({ csrfToken }) {
       <button type="submit" disabled={!employeeId || !shiftId}>Assign shift</button>
     </form>
     {error && <p className="message error">{error}</p>}{message && <p className="message success">{message}</p>}
+    <div className="leave-list"><h3>Employee shift history</h3>
+      {assignments.length ? assignments.map(item => <article key={item.id}>
+        <strong>{item.employeeCode} — {item.employeeName}</strong>
+        <p>{item.shiftName} · {item.startTime}–{item.endTime}</p>
+        <small>Effective: {item.effectiveFrom} to {item.effectiveTo || 'No end date'}</small>
+      </article>) : <p>No shift assignments found.</p>}
+    </div>
   </section>;
 }
 
