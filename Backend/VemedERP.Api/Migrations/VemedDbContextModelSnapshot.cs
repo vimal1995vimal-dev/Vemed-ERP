@@ -487,6 +487,10 @@ namespace VemedERP.Api.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)");
 
+                    b.Property<string>("ManagementApprovedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
                     b.Property<string>("ReviewedByUserId")
                         .HasMaxLength(450)
                         .HasColumnType("character varying(450)");
@@ -511,6 +515,8 @@ namespace VemedERP.Api.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ManagementApprovedByUserId");
 
                     b.HasIndex("ReviewedByUserId");
 
@@ -995,6 +1001,11 @@ namespace VemedERP.Api.Migrations
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
                         .WithMany()
                         .HasForeignKey("ReviewedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
+                        .WithMany()
+                        .HasForeignKey("ManagementApprovedByUserId")
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
