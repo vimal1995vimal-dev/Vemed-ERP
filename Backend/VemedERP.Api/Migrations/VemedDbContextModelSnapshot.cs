@@ -565,6 +565,17 @@ namespace VemedERP.Api.Migrations
                     b.Property<int>("EmployeeId")
                         .HasColumnType("integer");
 
+                    b.Property<string>("ManagerReviewedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<DateTime?>("ManagerReviewedUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ManagerReviewerComment")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
                     b.Property<DateOnly>("EndDate")
                         .HasColumnType("date");
 
@@ -603,6 +614,8 @@ namespace VemedERP.Api.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ReviewedByUserId");
+
+                    b.HasIndex("ManagerReviewedByUserId");
 
                     b.HasIndex("EmployeeId", "StartDate", "EndDate");
 
@@ -962,6 +975,11 @@ namespace VemedERP.Api.Migrations
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
                         .WithMany()
                         .HasForeignKey("ReviewedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
+                        .WithMany()
+                        .HasForeignKey("ManagerReviewedByUserId")
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
