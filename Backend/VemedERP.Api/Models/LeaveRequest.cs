@@ -13,4 +13,7 @@ public sealed class LeaveRequest
     public string? ReviewedByUserId { get; set; }
     public DateTime? ReviewedUtc { get; set; }
     public string? ReviewerComment { get; set; }
+    public string? ManagerReviewedByUserId { get; set; }
+    public DateTime? ManagerReviewedUtc { get; set; }
+    public string? ManagerReviewerComment { get; set; }
 }
