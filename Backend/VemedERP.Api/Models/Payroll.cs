@@ -35,5 +35,7 @@ public sealed class PayrollEntry
     public string Status { get; set; } = "Draft";
     public string? ReviewedByUserId { get; set; }
     public DateTime? ReviewedUtc { get; set; }
+    public string? ManagementApprovedByUserId { get; set; }
+    public DateTime? ManagementApprovedUtc { get; set; }
     public DateTime CreatedUtc { get; set; } = DateTime.UtcNow;
 }
