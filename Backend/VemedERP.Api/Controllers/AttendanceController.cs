@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using ClosedXML.Excel;
 using VemedERP.Api.Data;
 using VemedERP.Api.Models;
 using VemedERP.Api.Security;
@@ -121,6 +122,72 @@ public sealed class AttendanceController(VemedDbContext db) : ControllerBase
         }).ToList();
 
         return Ok(new { from = start, to = end, calendarDays = end.DayNumber - start.DayNumber + 1, items = result });
+    }
+
+    [HttpGet("monthly-summary/export")]
+    [Authorize(Roles = VemedRoles.HrManagementAdmin)]
+    public async Task<IActionResult> ExportMonthlySummary(DateOnly? from, DateOnly? to, CancellationToken ct)
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var start = from ?? new DateOnly(today.Year, today.Month, 1);
+        var end = to ?? new DateOnly(today.Year, today.Month, DateTime.DaysInMonth(today.Year, today.Month));
+        if (end < start || end.DayNumber - start.DayNumber > 30)
+            return BadRequest(new { message = "Select a valid date range of up to 31 calendar days." });
+
+        var employees = await db.Employees.AsNoTracking().Where(x => x.IsActive)
+            .Select(x => new { x.Id, x.EmployeeCode, EmployeeName = x.FullName })
+            .OrderBy(x => x.EmployeeCode).ToListAsync(ct);
+        var records = await db.AttendanceRecords.AsNoTracking()
+            .Where(x => x.AttendanceDate >= start && x.AttendanceDate <= end)
+            .Select(x => new { x.EmployeeId, x.AttendanceDate, x.Status, x.InTime, x.OutTime })
+            .ToListAsync(ct);
+        var assignments = await db.EmployeeShiftAssignments.AsNoTracking()
+            .Where(x => x.EffectiveFrom <= end && (!x.EffectiveTo.HasValue || x.EffectiveTo.Value >= start))
+            .Join(db.WorkShifts.AsNoTracking(), a => a.WorkShiftId, s => s.Id,
+                (a, s) => new { a.EmployeeId, a.EffectiveFrom, a.EffectiveTo, s.StartTime, s.EndTime, s.BreakMinutes, s.GraceMinutes })
+            .ToListAsync(ct);
+
+        using var workbook = new XLWorkbook();
+        var sheet = workbook.Worksheets.Add("Monthly Attendance");
+        var headers = new[] { "Employee Code", "Employee Name", "Present", "Half Day", "Absent", "Leave", "Holiday", "Weekly Off", "Late Coming", "Early Leaving", "Net Working Hours", "Recorded Days" };
+        for (var i = 0; i < headers.Length; i++) sheet.Cell(1, i + 1).Value = headers[i];
+        var row = 2;
+        foreach (var employee in employees)
+        {
+            var employeeRecords = records.Where(x => x.EmployeeId == employee.Id).ToList();
+            var late = 0; var early = 0; var workedMinutes = 0;
+            foreach (var record in employeeRecords)
+            {
+                if (!record.InTime.HasValue) continue;
+                var shift = assignments.FirstOrDefault(x => x.EmployeeId == employee.Id &&
+                    x.EffectiveFrom <= record.AttendanceDate && (!x.EffectiveTo.HasValue || x.EffectiveTo.Value >= record.AttendanceDate));
+                if (shift is null) continue;
+                var actualIn = (int)record.InTime.Value.ToTimeSpan().TotalMinutes;
+                var expectedIn = (int)shift.StartTime.ToTimeSpan().TotalMinutes;
+                var expectedOut = (int)shift.EndTime.ToTimeSpan().TotalMinutes;
+                var overnight = expectedOut <= expectedIn;
+                if (actualIn > expectedIn + shift.GraceMinutes) late++;
+                if (!record.OutTime.HasValue) continue;
+                var actualOut = (int)record.OutTime.Value.ToTimeSpan().TotalMinutes;
+                if (actualOut < actualIn) actualOut += 1440;
+                if (actualOut < expectedOut + (overnight ? 1440 : 0)) early++;
+                workedMinutes += Math.Max(0, actualOut - actualIn - shift.BreakMinutes);
+            }
+            var values = new object?[] { employee.EmployeeCode, employee.EmployeeName,
+                employeeRecords.Count(x => x.Status == "Present"), employeeRecords.Count(x => x.Status == "HalfDay"),
+                employeeRecords.Count(x => x.Status == "Absent"), employeeRecords.Count(x => x.Status == "Leave"),
+                employeeRecords.Count(x => x.Status == "Holiday"), employeeRecords.Count(x => x.Status == "WeeklyOff"),
+                late, early, Math.Round(workedMinutes / 60m, 2), employeeRecords.Count };
+            for (var i = 0; i < values.Length; i++) sheet.Cell(row, i + 1).Value = XLCellValue.FromObject(values[i]);
+            row++;
+        }
+        sheet.Range(1, 1, 1, headers.Length).Style.Font.Bold = true;
+        sheet.SheetView.FreezeRows(1);
+        sheet.Columns().AdjustToContents();
+        using var stream = new MemoryStream();
+        workbook.SaveAs(stream);
+        var fileName = $"Vemed_Attendance_{start:yyyyMMdd}_{end:yyyyMMdd}.xlsx";
+        return File(stream.ToArray(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", fileName);
     }
 
     [HttpPut("{employeeId:int}/{date}")]
