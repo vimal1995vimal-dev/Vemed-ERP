@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Security.Claims;
 using System.Text;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authorization;
@@ -6,6 +7,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using VemedERP.Api.Security;
+using VemedERP.Api.Data;
 
 namespace VemedERP.Api.Controllers;
 
@@ -17,7 +19,8 @@ public sealed class AuthController(
     SignInManager<IdentityUser> signIn,
     RoleManager<IdentityRole> roles,
     IAntiforgery antiforgery,
-    IConfiguration configuration) : ControllerBase
+    IConfiguration configuration,
+    VemedDbContext db) : ControllerBase
 {
     [HttpGet("csrf-token")]
     [IgnoreAntiforgeryToken]
@@ -81,6 +84,62 @@ public sealed class AuthController(
         return Ok(new { message = "Password changed successfully." });
     }
 
+
+    // Emergency recovery is restricted to one pre-existing account and can succeed only once.
+    // Configure SuperAdminRecovery__Token as a high-entropy Railway secret before enabling it.
+    [HttpPost("super-admin-recovery")]
+    [IgnoreAntiforgeryToken]
+    [AllowAnonymous]
+    public async Task<IActionResult> RecoverSuperAdmin([FromHeader(Name = "X-SuperAdmin-Recovery-Token")] string? suppliedToken, SuperAdminRecoveryRequest request)
+    {
+        const string targetEmail = "production@vemedpharmaceuticals.com";
+        const string markerType = "VemedERP.SuperAdminRecoveryCompleted";
+        var configuredToken = configuration["SuperAdminRecovery:Token"];
+        if (string.IsNullOrWhiteSpace(configuredToken) || Encoding.UTF8.GetByteCount(configuredToken) < 32 ||
+            string.IsNullOrWhiteSpace(suppliedToken) ||
+            !CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(configuredToken), Encoding.UTF8.GetBytes(suppliedToken)))
+            return Unauthorized(new { message = "Recovery is not enabled or the recovery token is invalid." });
+
+        if (!string.Equals(request.Email?.Trim(), targetEmail, StringComparison.OrdinalIgnoreCase) ||
+            string.IsNullOrWhiteSpace(request.NewPassword) || request.NewPassword.Length < 12)
+            return BadRequest(new { message = "Provide the designated account email and a new password of at least 12 characters." });
+
+        var user = await users.FindByEmailAsync(targetEmail);
+        if (user is null) return NotFound(new { message = "The designated account was not found." });
+
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        if ((await users.GetClaimsAsync(user)).Any(c => c.Type == markerType && c.Value == "true"))
+            return Conflict(new { message = "Super Admin recovery has already been completed." });
+
+        if (!await roles.RoleExistsAsync(VemedRoles.SuperAdmin))
+        {
+            var roleCreated = await roles.CreateAsync(new IdentityRole(VemedRoles.SuperAdmin));
+            if (!roleCreated.Succeeded)
+                return StatusCode(StatusCodes.Status500InternalServerError, new { errors = roleCreated.Errors.Select(x => x.Description) });
+        }
+
+        var resetToken = await users.GeneratePasswordResetTokenAsync(user);
+        var passwordResult = await users.ResetPasswordAsync(user, resetToken, request.NewPassword);
+        if (!passwordResult.Succeeded)
+            return BadRequest(new { errors = passwordResult.Errors.Select(x => x.Description) });
+
+        if (!await users.IsInRoleAsync(user, VemedRoles.SuperAdmin))
+        {
+            var roleResult = await users.AddToRoleAsync(user, VemedRoles.SuperAdmin);
+            if (!roleResult.Succeeded)
+                return StatusCode(StatusCodes.Status500InternalServerError, new { errors = roleResult.Errors.Select(x => x.Description) });
+        }
+
+        await users.SetLockoutEndDateAsync(user, null);
+        await users.ResetAccessFailedCountAsync(user);
+        var markerResult = await users.AddClaimAsync(user, new Claim(markerType, "true"));
+        if (!markerResult.Succeeded)
+            return StatusCode(StatusCodes.Status500InternalServerError, new { errors = markerResult.Errors.Select(x => x.Description) });
+
+        await transaction.CommitAsync();
+        return Ok(new { message = "Super Admin recovery completed. Sign in with the designated email and the new password. Remove SuperAdminRecovery:Token from Railway immediately." });
+    }
+
     [HttpPost("bootstrap-admin")]
     [AllowAnonymous]
     public async Task<IActionResult> BootstrapAdmin(BootstrapAdminRequest request)
@@ -122,3 +181,5 @@ public sealed class AuthController(
 public sealed record LoginRequest(string Email, string Password, bool RememberMe = false);
 public sealed record BootstrapAdminRequest(string Token, string Email, string Password);
 public sealed record ChangePasswordRequest(string CurrentPassword, string NewPassword);
+
+public sealed record SuperAdminRecoveryRequest(string Email, string NewPassword);
