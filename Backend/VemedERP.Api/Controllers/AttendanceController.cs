@@ -55,6 +55,74 @@ public sealed class AttendanceController(VemedDbContext db) : ControllerBase
         return Ok(new { date = day, page, pageSize, total, items });
     }
 
+    [HttpGet("monthly-summary")]
+    [Authorize(Roles = VemedRoles.HrManagementAdmin)]
+    public async Task<IActionResult> MonthlySummary(DateOnly? from, DateOnly? to, CancellationToken ct)
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var start = from ?? new DateOnly(today.Year, today.Month, 1);
+        var end = to ?? new DateOnly(today.Year, today.Month, DateTime.DaysInMonth(today.Year, today.Month));
+        if (end < start || end.DayNumber - start.DayNumber > 30)
+            return BadRequest(new { message = "Select a valid date range of up to 31 calendar days." });
+
+        var employees = await db.Employees.AsNoTracking()
+            .Where(x => x.IsActive)
+            .Select(x => new { x.Id, x.EmployeeCode, EmployeeName = x.FullName })
+            .OrderBy(x => x.EmployeeCode)
+            .ToListAsync(ct);
+        var records = await db.AttendanceRecords.AsNoTracking()
+            .Where(x => x.AttendanceDate >= start && x.AttendanceDate <= end)
+            .Select(x => new { x.EmployeeId, x.AttendanceDate, x.Status, x.InTime, x.OutTime })
+            .ToListAsync(ct);
+        var assignments = await db.EmployeeShiftAssignments.AsNoTracking()
+            .Where(x => x.EffectiveFrom <= end && (!x.EffectiveTo.HasValue || x.EffectiveTo.Value >= start))
+            .Join(db.WorkShifts.AsNoTracking(), a => a.WorkShiftId, s => s.Id,
+                (a, s) => new { a.EmployeeId, a.EffectiveFrom, a.EffectiveTo, s.StartTime, s.EndTime, s.BreakMinutes, s.GraceMinutes })
+            .ToListAsync(ct);
+
+        var result = employees.Select(employee =>
+        {
+            var employeeRecords = records.Where(x => x.EmployeeId == employee.Id).ToList();
+            var present = employeeRecords.Count(x => x.Status == "Present");
+            var halfDay = employeeRecords.Count(x => x.Status == "HalfDay");
+            var late = 0;
+            var early = 0;
+            var workedMinutes = 0;
+            foreach (var record in employeeRecords)
+            {
+                if (!record.InTime.HasValue) continue;
+                var shift = assignments.FirstOrDefault(x => x.EmployeeId == employee.Id &&
+                    x.EffectiveFrom <= record.AttendanceDate &&
+                    (!x.EffectiveTo.HasValue || x.EffectiveTo.Value >= record.AttendanceDate));
+                if (shift is null) continue;
+                var actualIn = (int)record.InTime.Value.ToTimeSpan().TotalMinutes;
+                var expectedIn = (int)shift.StartTime.ToTimeSpan().TotalMinutes;
+                var expectedOut = (int)shift.EndTime.ToTimeSpan().TotalMinutes;
+                var overnight = expectedOut <= expectedIn;
+                if (actualIn > expectedIn + shift.GraceMinutes) late++;
+                if (!record.OutTime.HasValue) continue;
+                var actualOut = (int)record.OutTime.Value.ToTimeSpan().TotalMinutes;
+                if (actualOut < actualIn) actualOut += 1440;
+                var scheduledOut = expectedOut + (overnight ? 1440 : 0);
+                if (actualOut < scheduledOut) early++;
+                workedMinutes += Math.Max(0, actualOut - actualIn - shift.BreakMinutes);
+            }
+            return new
+            {
+                employee.Id, employee.EmployeeCode, employee.EmployeeName,
+                Present = present, HalfDay = halfDay,
+                Absent = employeeRecords.Count(x => x.Status == "Absent"),
+                Leave = employeeRecords.Count(x => x.Status == "Leave"),
+                Holiday = employeeRecords.Count(x => x.Status == "Holiday"),
+                WeeklyOff = employeeRecords.Count(x => x.Status == "WeeklyOff"),
+                LateComing = late, EarlyLeaving = early, NetWorkingMinutes = workedMinutes,
+                RecordedDays = employeeRecords.Count
+            };
+        }).ToList();
+
+        return Ok(new { from = start, to = end, calendarDays = end.DayNumber - start.DayNumber + 1, items = result });
+    }
+
     [HttpPut("{employeeId:int}/{date}")]
     [Authorize(Roles = VemedRoles.HrAdmin)]
     public async Task<IActionResult> Upsert(int employeeId, DateOnly date, AttendanceUpsertRequest request, CancellationToken ct)
