@@ -52,6 +52,8 @@ public sealed class AdminUsersController(
             return BadRequest(new { message = "Email and temporary password are required." });
         if (string.IsNullOrWhiteSpace(role) || !AllowedRoles.Contains(role, StringComparer.Ordinal))
             return BadRequest(new { message = "Select a valid role: Employee, HR, Management, Admin or SuperAdmin." });
+        if (role == VemedRoles.SuperAdmin && !User.IsInRole(VemedRoles.SuperAdmin))
+            return Forbid();
         if (await users.FindByEmailAsync(email) is not null)
             return Conflict(new { message = "An account with this email already exists." });
         if (string.IsNullOrWhiteSpace(loginId) || loginId.Length > 64 || loginId.Any(char.IsControl))
@@ -118,6 +120,10 @@ public sealed class AdminUsersController(
         var user = await users.FindByIdAsync(id);
         if (user is null) return NotFound();
         var currentRoles = await users.GetRolesAsync(user);
+        if ((newRole == VemedRoles.SuperAdmin || currentRoles.Contains(VemedRoles.SuperAdmin)) &&
+            !User.IsInRole(VemedRoles.SuperAdmin))
+            return Forbid();
+
         if (currentRoles.Contains(VemedRoles.SuperAdmin) && newRole != VemedRoles.SuperAdmin &&
             await users.GetUsersInRoleAsync(VemedRoles.SuperAdmin) is { Count: <= 1 })
             return Conflict(new { message = "The last Super Admin account cannot be demoted." });
@@ -147,7 +153,11 @@ public sealed class AdminUsersController(
         if (User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value == id && !request.IsActive)
             return Conflict(new { message = "You cannot deactivate your own Admin account." });
 
-        if (!request.IsActive && (await users.GetRolesAsync(user)).Contains(VemedRoles.SuperAdmin))
+        var targetRoles = await users.GetRolesAsync(user);
+        if (targetRoles.Contains(VemedRoles.SuperAdmin) && !User.IsInRole(VemedRoles.SuperAdmin))
+            return Forbid();
+
+        if (!request.IsActive && targetRoles.Contains(VemedRoles.SuperAdmin))
         {
             var admins = await users.GetUsersInRoleAsync(VemedRoles.SuperAdmin);
             var activeAdmins = admins.Count(x => !x.LockoutEnd.HasValue || x.LockoutEnd.Value <= DateTimeOffset.UtcNow);
