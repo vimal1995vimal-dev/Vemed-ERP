@@ -479,6 +479,52 @@ function AttendanceEmployee() {
   </section>;
 }
 
+function AttendanceDailyDetail({ date, employees }) {
+  const [employeeId, setEmployeeId] = useState('');
+  const [items, setItems] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [range, setRange] = useState(null);
+  async function load() {
+    if (!date) return;
+    setBusy(true); setError('');
+    try {
+      const [year, month] = date.split('-').map(Number);
+      const from = date.slice(0,7) + '-01';
+      const to = date.slice(0,7) + '-' + String(new Date(year, month, 0).getDate()).padStart(2, '0');
+      const query = new URLSearchParams({ from, to });
+      if (employeeId) query.set('employeeId', employeeId);
+      const response = await fetch(apiBase + '/api/attendance/daily-detail?' + query.toString(), { credentials: 'include' });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.message || 'Could not load daily attendance detail.');
+      setItems(data.items || []); setRange({ from: data.from, to: data.to });
+    } catch (e) { setError(e.message); }
+    finally { setBusy(false); }
+  }
+  useEffect(() => { load(); }, [date, employeeId]);
+  const fmtMinutes = value => value == null ? '—' : Math.floor(value / 60) + 'h ' + (value % 60) + 'm';
+  return <div className="leave-list">
+    <div className="section-heading"><h3>Employee-wise daily detail {range ? '(' + range.from + ' to ' + range.to + ')' : ''}</h3>
+      <div><select aria-label="Filter employee detail" value={employeeId} onChange={e => setEmployeeId(e.target.value)}>
+        <option value="">All employees</option>{employees.map(e => <option key={e.id} value={e.id}>{e.employeeCode} — {e.fullName}</option>)}
+      </select> <button type="button" onClick={() => window.print()} disabled={!items.length}>Print / Save PDF</button></div>
+    </div>
+    {busy && <p>Loading daily details…</p>}{error && <p className="message error">{error}</p>}
+    {!busy && items.length === 0 && <p>No attendance records found for this month.</p>}
+    {items.map(employee => <article key={employee.id}>
+      <strong>{employee.employeeCode} — {employee.employeeName}</strong>
+      <div className="table-wrap"><table><thead><tr><th>Date</th><th>Status</th><th>Shift</th><th>In</th><th>Out</th><th>Late</th><th>Early</th><th>Net Hours</th></tr></thead>
+        <tbody>{employee.days.map(day => <tr key={day.id}>
+          <td>{day.attendanceDate}</td><td>{day.status}</td><td>{day.shiftName || '—'}</td>
+          <td>{day.inTime || '—'}</td><td>{day.outTime || '—'}</td>
+          <td>{day.lateComing ? 'Yes' : '—'}</td><td>{day.earlyLeaving ? 'Yes' : '—'}</td>
+          <td>{fmtMinutes(day.netWorkingMinutes)}</td>
+        </tr>)}</tbody>
+      </table></div>
+    </article>)}
+  </div>;
+}
+
 function AttendanceAdmin({ csrfToken }) {
   const [employees, setEmployees] = useState([]);
   const [assignments, setAssignments] = useState([]);
@@ -566,6 +612,7 @@ function AttendanceAdmin({ csrfToken }) {
         <tbody>{monthlySummary.map(x => <tr key={x.id}><td>{x.employeeCode} — {x.employeeName}</td><td>{x.present}</td><td>{x.halfDay}</td><td>{x.absent}</td><td>{x.leave}</td><td>{x.lateComing}</td><td>{x.earlyLeaving}</td><td>{Math.floor(x.netWorkingMinutes / 60)}h {x.netWorkingMinutes % 60}m</td></tr>)}</tbody>
       </table></div>
     </div>
+    <AttendanceDailyDetail date={date} employees={employees} />
     <div className="leave-list"><h3>Records for {date}</h3>{items.map(x => {
       const shift = assignments.find(a => a.employeeId === x.employeeId);
       const toMinutes = value => { if (!value) return null; const parts = value.slice(0,5).split(':').map(Number); return parts[0] * 60 + parts[1]; };
