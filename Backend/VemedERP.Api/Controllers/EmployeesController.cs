@@ -58,6 +58,7 @@ public sealed class EmployeesController(VemedDbContext db) : ControllerBase
             Department = Clean(request.Department), Designation = Clean(request.Designation),
             EmploymentType = Clean(request.EmploymentType), Email = Clean(request.Email),
             Phone = Clean(request.Phone), JoiningDate = request.JoiningDate,
+            ReportingManagerEmployeeId = request.ReportingManagerEmployeeId,
             IsActive = true, CreatedUtc = DateTime.UtcNow
         };
         db.Employees.Add(employee);
@@ -80,6 +81,25 @@ public sealed class EmployeesController(VemedDbContext db) : ControllerBase
         employee.EmploymentType = Clean(request.EmploymentType);
         employee.Email = Clean(request.Email);
         employee.Phone = Clean(request.Phone);
+        if (request.ReportingManagerEmployeeId == id)
+            return BadRequest(new { message = "An employee cannot report to themselves." });
+        if (request.ReportingManagerEmployeeId.HasValue)
+        {
+            var manager = await db.Employees.SingleOrDefaultAsync(x => x.Id == request.ReportingManagerEmployeeId.Value && x.IsActive, ct);
+            if (manager is null) return BadRequest(new { message = "Select an active reporting manager." });
+            var visited = new HashSet<int> { id };
+            var current = manager;
+            while (current.ReportingManagerEmployeeId.HasValue)
+            {
+                if (!visited.Add(current.Id))
+                    return Conflict(new { message = "Reporting manager hierarchy would create a cycle." });
+                current = await db.Employees.SingleOrDefaultAsync(x => x.Id == current.ReportingManagerEmployeeId.Value, ct);
+                if (current is null) break;
+            }
+            if (current is not null && !visited.Add(current.Id))
+                return Conflict(new { message = "Reporting manager hierarchy would create a cycle." });
+        }
+        employee.ReportingManagerEmployeeId = request.ReportingManagerEmployeeId;
         employee.JoiningDate = request.JoiningDate;
         employee.IsActive = request.IsActive;
         await db.SaveChangesAsync(ct);
@@ -109,12 +129,12 @@ public sealed class EmployeesController(VemedDbContext db) : ControllerBase
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     private static EmployeeResponse ToResponse(Employee x) => new(x.Id, x.EmployeeCode, x.FullName,
-        x.Department, x.Designation, x.EmploymentType, x.Email, x.Phone, x.JoiningDate, x.IsActive);
+        x.Department, x.Designation, x.EmploymentType, x.Email, x.Phone, x.JoiningDate, x.IsActive, x.ReportingManagerEmployeeId);
 }
 
 public sealed record EmployeeCreateRequest(string EmployeeCode, string FullName, string? Department,
-    string? Designation, string? EmploymentType, string? Email, string? Phone, DateOnly? JoiningDate);
+    string? Designation, string? EmploymentType, string? Email, string? Phone, DateOnly? JoiningDate, int? ReportingManagerEmployeeId = null);
 public sealed record EmployeeUpdateRequest(string FullName, string? Department, string? Designation,
-    string? EmploymentType, string? Email, string? Phone, DateOnly? JoiningDate, bool IsActive);
+    string? EmploymentType, string? Email, string? Phone, DateOnly? JoiningDate, bool IsActive, int? ReportingManagerEmployeeId = null);
 public sealed record EmployeeResponse(int Id, string EmployeeCode, string FullName, string? Department,
-    string? Designation, string? EmploymentType, string? Email, string? Phone, DateOnly? JoiningDate, bool IsActive);
+    string? Designation, string? EmploymentType, string? Email, string? Phone, DateOnly? JoiningDate, bool IsActive, int? ReportingManagerEmployeeId);
