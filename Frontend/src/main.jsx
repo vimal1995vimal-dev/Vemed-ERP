@@ -896,8 +896,10 @@ function PayrollWorkspace({ csrfToken, roles }) {
         <label className="checkbox-row"><input type="checkbox" checked={attendanceReviewed} onChange={event=>setAttendanceReviewed(event.target.checked)}/> I confirm attendance, missing days and approved leave have been reviewed for this payroll month.</label>
         {employees.filter(e=>e.isActive).map(e => {
           const input = payrollInputs[e.id] || { payableDays: String(new Date(year, month, 0).getDate()), pf:'0', esi:'0', pt:'0', tds:'0' };
+          const attendance = attendanceSummary.find(item => item.id === e.id);
           return <article key={e.id} className="payroll-input-row">
             <strong>{e.employeeCode} — {e.fullName}</strong>
+            {attendance ? <small>Attendance check: Present {attendance.present} · Half day {attendance.halfDay} · Absent {attendance.absent} · Leave {attendance.leave} · Holiday {attendance.holiday} · Weekly off {attendance.weeklyOff} · Approved leave {attendance.approvedLeaveDays} · Unrecorded {attendance.missingDays}</small> : <small className="message error">Attendance summary unavailable for this employee. Refresh and verify before entering payable days.</small>}
             <label>Payable days</label><input aria-label={e.employeeCode + ' payable days'} type="number" min="0" max={new Date(year, month, 0).getDate()} step="0.5" value={input.payableDays} onChange={event=>updatePayrollInput(e.id,'payableDays',event.target.value)}/>
             <label>PF</label><input aria-label={e.employeeCode + ' PF'} type="number" min="0" step="0.01" value={input.pf} onChange={event=>updatePayrollInput(e.id,'pf',event.target.value)}/>
             <label>ESI</label><input aria-label={e.employeeCode + ' ESI'} type="number" min="0" step="0.01" value={input.esi} onChange={event=>updatePayrollInput(e.id,'esi',event.target.value)}/>
