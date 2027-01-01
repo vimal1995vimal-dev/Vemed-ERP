@@ -110,6 +110,40 @@ public sealed class EmployeesController(VemedDbContext db) : ControllerBase
         return Ok(ToResponse(employee));
     }
 
+    [HttpPut("{id:int}/reporting-manager")]
+    [Authorize(Roles = VemedRoles.HrAdmin)]
+    public async Task<IActionResult> AssignReportingManager(int id, ReportingManagerRequest request, CancellationToken ct)
+    {
+        var employee = await db.Employees.SingleOrDefaultAsync(x => x.Id == id, ct);
+        if (employee is null) return NotFound();
+        if (request.ReportingManagerEmployeeId == id)
+            return BadRequest(new { message = "An employee cannot report to themselves." });
+
+        if (request.ReportingManagerEmployeeId.HasValue)
+        {
+            var managerId = request.ReportingManagerEmployeeId.Value;
+            var manager = await db.Employees.SingleOrDefaultAsync(x => x.Id == managerId && x.IsActive, ct);
+            if (manager is null)
+                return BadRequest(new { message = "Select an active reporting manager." });
+
+            var visited = new HashSet<int> { id };
+            var current = manager;
+            while (true)
+            {
+                if (!visited.Add(current.Id))
+                    return Conflict(new { message = "Reporting manager hierarchy would create a cycle." });
+                if (!current.ReportingManagerEmployeeId.HasValue) break;
+                current = await db.Employees.SingleOrDefaultAsync(
+                    x => x.Id == current.ReportingManagerEmployeeId.Value, ct);
+                if (current is null) break;
+            }
+        }
+
+        employee.ReportingManagerEmployeeId = request.ReportingManagerEmployeeId;
+        await db.SaveChangesAsync(ct);
+        return Ok(new { employee.Id, employee.ReportingManagerEmployeeId });
+    }
+
     private static string? Validate(string? code, string? name, string? department, string? designation,
         string? email, string? phone, string? employmentType)
     {
@@ -140,5 +174,6 @@ public sealed record EmployeeCreateRequest(string EmployeeCode, string FullName,
     string? Designation, string? EmploymentType, string? Email, string? Phone, DateOnly? JoiningDate, int? ReportingManagerEmployeeId = null);
 public sealed record EmployeeUpdateRequest(string FullName, string? Department, string? Designation,
     string? EmploymentType, string? Email, string? Phone, DateOnly? JoiningDate, bool IsActive, int? ReportingManagerEmployeeId = null);
+public sealed record ReportingManagerRequest(int? ReportingManagerEmployeeId);
 public sealed record EmployeeResponse(int Id, string EmployeeCode, string FullName, string? Department,
     string? Designation, string? EmploymentType, string? Email, string? Phone, DateOnly? JoiningDate, bool IsActive, int? ReportingManagerEmployeeId);
