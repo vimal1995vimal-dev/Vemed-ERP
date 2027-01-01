@@ -383,12 +383,12 @@ function LeaveApprovals({ csrfToken }) {
     {message && <p className="message success" role="status">{message}</p>}
     {items.map(item => <article key={item.id}>
       <strong>{item.employeeName} ({item.employeeCode}) · {item.leaveType}</strong>
-      <p>{item.startDate} to {item.endDate} · {item.status}</p><p>{item.reason}</p>
-      {item.status === 'Pending' && <div className="leave-actions">
+      <p>{item.startDate} to {item.endDate} · {item.status === 'PendingManager' ? 'Awaiting Manager' : item.status === 'PendingHR' ? 'Awaiting HR' : item.status}</p><p>{item.reason}</p>
+      {item.status === 'PendingManager' || item.status === 'PendingHR' || item.status === 'Pending' ? <div className="leave-actions">
         <button type="button" disabled={busyId === item.id} onClick={() => decide(item, 'Approved')}>Approve</button>
         <button type="button" disabled={busyId === item.id} onClick={() => decide(item, 'Rejected')}>Reject</button>
       </div>}
-      {item.reviewerComment && <small>{item.reviewerComment}</small>}
+      {item.managerReviewerComment && <small>Manager review: {item.managerReviewerComment}</small>}{item.reviewerComment && <small>HR review: {item.reviewerComment}</small>}
     </article>)}
   </section>;
 }
