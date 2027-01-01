@@ -199,7 +199,13 @@ public sealed class LeaveController(VemedDbContext db, UserManager<IdentityUser>
 
     private async Task NotifyHr(string title, string message, CancellationToken ct)
     {
-        foreach (var reviewer in await users.GetUsersInRoleAsync(VemedRoles.HR))
+        // SuperAdmins can review/finalize leave requests as system-wide administrators,
+        // so include them in HR-stage notifications even when they do not hold the HR role.
+        var reviewers = (await users.GetUsersInRoleAsync(VemedRoles.HR))
+            .Concat(await users.GetUsersInRoleAsync(VemedRoles.SuperAdmin))
+            .DistinctBy(x => x.Id);
+
+        foreach (var reviewer in reviewers)
             db.UserNotifications.Add(new UserNotification
             {
                 UserId = reviewer.Id, Title = title, Message = message, Link = "/leave", CreatedUtc = DateTime.UtcNow
