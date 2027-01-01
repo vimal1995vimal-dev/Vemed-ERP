@@ -584,6 +584,17 @@ namespace VemedERP.Api.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
 
+                    b.Property<string>("ManagerReviewedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<DateTime?>("ManagerReviewedUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ManagerReviewerComment")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
                     b.Property<string>("Reason")
                         .IsRequired()
                         .HasMaxLength(1000)
@@ -612,6 +623,8 @@ namespace VemedERP.Api.Migrations
                         .HasColumnType("character varying(20)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ManagerReviewedByUserId");
 
                     b.HasIndex("ReviewedByUserId");
 
@@ -910,11 +923,6 @@ namespace VemedERP.Api.Migrations
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("VemedERP.Api.Models.Employee", null)
-                        .WithMany()
-                        .HasForeignKey("ReportingManagerEmployeeId")
-                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("VemedERP.Api.Models.EmployeeBankDetails", b =>
@@ -971,6 +979,11 @@ namespace VemedERP.Api.Migrations
                         .HasForeignKey("EmployeeId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
+                        .WithMany()
+                        .HasForeignKey("ManagerReviewedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
                         .WithMany()
