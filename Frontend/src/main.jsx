@@ -483,6 +483,8 @@ function AttendanceAdmin({ csrfToken }) {
   const [employees, setEmployees] = useState([]);
   const [assignments, setAssignments] = useState([]);
   const [items, setItems] = useState([]);
+  const [monthlySummary, setMonthlySummary] = useState([]);
+  const [summaryRange, setSummaryRange] = useState(null);
   const [employeeId, setEmployeeId] = useState('');
   const [date, setDate] = useState(new Date().toISOString().slice(0,10));
   const [status, setStatus] = useState('Present');
@@ -492,14 +494,20 @@ function AttendanceAdmin({ csrfToken }) {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   async function load() {
-    const [er, ar, sr] = await Promise.all([
+    const [year, month] = date.split('-').map(Number);
+    const monthStart = `${date.slice(0,7)}-01`;
+    const monthEnd = `${date.slice(0,7)}-${String(new Date(year, month, 0).getDate()).padStart(2, '0')}`;
+    const [er, ar, sr, mr] = await Promise.all([
       fetch(`${apiBase}/api/employees?pageSize=200`, { credentials: 'include' }),
       fetch(`${apiBase}/api/attendance?date=${date}`, { credentials: 'include' }),
-      fetch(`${apiBase}/api/shifts/assignments?date=${date}`, { credentials: 'include' })
+      fetch(`${apiBase}/api/shifts/assignments?date=${date}`, { credentials: 'include' }),
+      fetch(`${apiBase}/api/attendance/monthly-summary?from=${monthStart}&to=${monthEnd}`, { credentials: 'include' })
     ]);
-    if (!er.ok || !ar.ok || !sr.ok) throw new Error('Could not load employees, attendance or assigned shifts.');
+    if (!er.ok || !ar.ok || !sr.ok || !mr.ok) throw new Error('Could not load employees, attendance, shifts or monthly summary.');
     const employeePage = await er.json(); const e = employeePage.items || []; const a = await ar.json();
+    const monthly = await mr.json();
     setEmployees(e); setItems(a.items || []); setAssignments(await sr.json());
+    setMonthlySummary(monthly.items || []); setSummaryRange({ from: monthly.from, to: monthly.to });
     if (!employeeId && e.length) setEmployeeId(String(e[0].id));
   }
   useEffect(() => { load().catch(e => setError(e.message)); }, [date]);
@@ -533,6 +541,11 @@ function AttendanceAdmin({ csrfToken }) {
       <button type="submit" disabled={!employeeId}>Save attendance</button>
     </form>
     {error && <p className="message error">{error}</p>}{message && <p className="message success">{message}</p>}
+    <div className="leave-list"><h3>Monthly attendance summary {summaryRange ? `(${summaryRange.from} to ${summaryRange.to})` : ''}</h3>
+      <div className="table-wrap"><table><thead><tr><th>Employee</th><th>Present</th><th>Half Day</th><th>Absent</th><th>Leave</th><th>Late</th><th>Early Leave</th><th>Net Hours</th></tr></thead>
+        <tbody>{monthlySummary.map(x => <tr key={x.id}><td>{x.employeeCode} — {x.employeeName}</td><td>{x.present}</td><td>{x.halfDay}</td><td>{x.absent}</td><td>{x.leave}</td><td>{x.lateComing}</td><td>{x.earlyLeaving}</td><td>{Math.floor(x.netWorkingMinutes / 60)}h {x.netWorkingMinutes % 60}m</td></tr>)}</tbody>
+      </table></div>
+    </div>
     <div className="leave-list"><h3>Records for {date}</h3>{items.map(x => {
       const shift = assignments.find(a => a.employeeId === x.employeeId);
       const toMinutes = value => { if (!value) return null; const parts = value.slice(0,5).split(':').map(Number); return parts[0] * 60 + parts[1]; };
