@@ -46,6 +46,7 @@ public sealed class AdminUsersController(
     public async Task<IActionResult> Create(CreateUserRequest request, CancellationToken ct)
     {
         var email = request.Email?.Trim();
+        var loginId = string.IsNullOrWhiteSpace(request.LoginId) ? email : request.LoginId.Trim();
         var role = request.Role?.Trim();
         if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(request.Password))
             return BadRequest(new { message = "Email and temporary password are required." });
@@ -53,6 +54,10 @@ public sealed class AdminUsersController(
             return BadRequest(new { message = "Select a valid role: Employee, HR, Management, Admin or SuperAdmin." });
         if (await users.FindByEmailAsync(email) is not null)
             return Conflict(new { message = "An account with this email already exists." });
+        if (string.IsNullOrWhiteSpace(loginId) || loginId.Length > 64 || loginId.Any(char.IsControl))
+            return BadRequest(new { message = "Login ID is required and must not contain control characters (max 64 characters)." });
+        if (await users.FindByNameAsync(loginId) is not null)
+            return Conflict(new { message = "This Login ID is already in use." });
 
         Employee? employee = null;
         if (role == VemedRoles.Employee)
@@ -66,7 +71,7 @@ public sealed class AdminUsersController(
                 return Conflict(new { message = "This employee is already linked to a login account." });
         }
 
-        var user = new IdentityUser { UserName = email, Email = email, EmailConfirmed = false, LockoutEnabled = true };
+        var user = new IdentityUser { UserName = loginId, Email = email, EmailConfirmed = false, LockoutEnabled = true };
         var created = await users.CreateAsync(user, request.Password);
         if (!created.Succeeded)
             return BadRequest(new { errors = created.Errors.Select(x => x.Description) });
@@ -97,7 +102,7 @@ public sealed class AdminUsersController(
 
         return Created($"/api/admin/users/{user.Id}", new
         {
-            user.Id, user.Email, Role = role,
+            user.Id, user.Email, user.UserName, Role = role,
             EmployeeCode = employee?.EmployeeCode,
             message = "Account created. Share the temporary password securely and arrange a password change."
         });
@@ -157,6 +162,6 @@ public sealed class AdminUsersController(
     }
 }
 
-public sealed record CreateUserRequest(string Email, string Password, string Role, string? EmployeeCode);
+public sealed record CreateUserRequest(string Email, string Password, string Role, string? EmployeeCode, string? LoginId = null);
 public sealed record ChangeRoleRequest(string Role);
 public sealed record UserStatusRequest(bool IsActive);

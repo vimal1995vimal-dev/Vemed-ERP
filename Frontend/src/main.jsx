@@ -16,6 +16,7 @@ async function getCsrfToken() {
 
 function Login({ onLogin }) {
   const [email, setEmail] = useState('');
+  const [loginId, setLoginId] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -41,8 +42,8 @@ function Login({ onLogin }) {
     <p className="eyebrow">VEMED PHARMACEUTICALS · SECURE ACCESS</p><h2>Company ERP Sign in</h2>
     <p>API &amp; intermediates manufacturing · Quality-focused operations · People, attendance and payroll management.</p>
     <form onSubmit={submit}>
-      <label htmlFor="login-email">Email</label>
-      <input id="login-email" type="email" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} />
+      <label htmlFor="login-email">Email or Login User ID</label>
+      <input id="login-email" type="text" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} />
       <label htmlFor="login-password">Password</label>
       <input id="login-password" type="password" autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} />
       <button type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
@@ -160,12 +161,12 @@ function AdminUsers({ csrfToken }) {
       const response = await fetch(`${apiBase}/api/admin/users`, {
         method: 'POST', credentials: 'include',
         headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
-        body: JSON.stringify({ email, password, role, employeeCode: role === 'Employee' ? employeeCode : null })
+        body: JSON.stringify({ email, loginId, password, role, employeeCode: role === 'Employee' ? employeeCode : null })
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.message || data.errors?.join(', ') || 'User creation failed.');
       setMessage('User account created. Share the temporary password securely.');
-      setEmail(''); setPassword(''); setEmployeeCode('');
+      setEmail(''); setLoginId(''); setPassword(''); setEmployeeCode('');
       await load();
     } catch (e) { setError(e.message); }
     finally { setBusy(false); }
@@ -202,12 +203,14 @@ function AdminUsers({ csrfToken }) {
   return <section className="import-panel">
     <p className="eyebrow">ADMINISTRATION</p><h2>User management</h2>
     <form onSubmit={create}>
-      <label htmlFor="new-user-email">Email</label>
+      <label htmlFor="new-user-email">Email (required)</label>
       <input id="new-user-email" type="email" required value={email} onChange={e => setEmail(e.target.value)} />
+      <label htmlFor="new-user-login">Login User ID</label>
+      <input id="new-user-login" type="text" maxLength="64" value={loginId} onChange={e => setLoginId(e.target.value)} placeholder="e.g. HR Admin / Employee Admin" />
       <label htmlFor="new-user-password">Temporary password</label>
       <input id="new-user-password" type="password" minLength="12" required value={password} onChange={e => setPassword(e.target.value)} />
       <label htmlFor="new-user-role">Role</label>
-      <select id="new-user-role" value={role} onChange={e => setRole(e.target.value)}>
+      <select id="new-user-role" value={role} onChange={e => { const next = e.target.value; setRole(next); setLoginId(next === 'HR' ? 'HR Admin' : next === 'Employee' ? 'Employee Admin' : ''); }}>
         <option>Employee</option><option>HR</option><option>Management</option><option>Admin</option><option>SuperAdmin</option>
       </select>
       {role === 'Employee' && <><label htmlFor="new-user-code">Employee Code</label>
@@ -218,7 +221,7 @@ function AdminUsers({ csrfToken }) {
     {message && <p className="message success" role="status">{message}</p>}
     <h3>Existing accounts</h3>
     <div className="user-list">{items.map(user => <article key={user.id}>
-      <strong>{user.email}</strong><p>{(user.roles || []).join(', ')} · {user.employee?.employeeCode || 'No employee link'} · {user.isLocked ? 'Inactive' : 'Active'}</p>
+      <strong>{user.userName || user.email}</strong><p>{user.email} · {(user.roles || []).join(', ')} · {user.employee?.employeeCode || 'No employee link'} · {user.isLocked ? 'Inactive' : 'Active'}</p>
       <label>Change role</label>
       <select value={user.roles?.[0] || 'Employee'} onChange={e => changeRole(user, e.target.value)}>
         <option>Employee</option><option>HR</option><option>Management</option><option>Admin</option>
