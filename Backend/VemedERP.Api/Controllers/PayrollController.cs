@@ -208,7 +208,7 @@ public sealed class PayrollController(VemedDbContext db) : ControllerBase
     }
 
     [HttpPut("{id:int}/approve")]
-    [Authorize(Roles = VemedRoles.Management + "," + VemedRoles.AdminAccess)]
+    [Authorize(Roles = VemedRoles.Management + "," + VemedRoles.SuperAdmin)]
     public async Task<IActionResult> Approve(int id, CancellationToken ct)
     {
         var entry = await db.PayrollEntries.SingleOrDefaultAsync(x => x.Id == id, ct);
