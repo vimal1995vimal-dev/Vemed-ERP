@@ -152,10 +152,19 @@ function ReportingManagerAssignment({ csrfToken }) {
   async function load() {
     setLoading(true);setError('');
     try {
-      const response=await fetch(`${apiBase}/api/employees?pageSize=200`,{credentials:'include'});
-      const data=await response.json().catch(()=>({}));
-      if(!response.ok)throw new Error(data.message||'Could not load employees.');
-      const list=data.items||[];setEmployees(list);
+      const firstResponse=await fetch(`${apiBase}/api/employees?page=1&pageSize=200`,{credentials:'include'});
+      const firstData=await firstResponse.json().catch(()=>({}));
+      if(!firstResponse.ok)throw new Error(firstData.message||'Could not load employees.');
+      const list=[...(firstData.items||[])];
+      const total=Number(firstData.total||list.length);
+      const pages=Math.ceil(total/200);
+      for(let page=2;page<=pages;page++){
+        const response=await fetch(`${apiBase}/api/employees?page=${page}&pageSize=200`,{credentials:'include'});
+        const data=await response.json().catch(()=>({}));
+        if(!response.ok)throw new Error(data.message||'Could not load all employee records.');
+        list.push(...(data.items||[]));
+      }
+      setEmployees(list);
       if(list.length&&!employeeId) {
         const first=list[0];setEmployeeId(String(first.id));
         setManagerId(first.reportingManagerEmployeeId?String(first.reportingManagerEmployeeId):'');
