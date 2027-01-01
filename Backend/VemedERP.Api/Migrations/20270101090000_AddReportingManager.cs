@@ -1,9 +1,14 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
+using VemedERP.Api.Data;
 
 #nullable disable
 
 namespace VemedERP.Api.Migrations
 {
+    [DbContext(typeof(VemedDbContext))]
+    [Migration("20270101090000_AddReportingManager")]
     public partial class AddReportingManager : Migration
     {
         protected override void Up(MigrationBuilder migrationBuilder)
