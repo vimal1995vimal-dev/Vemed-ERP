@@ -32,7 +32,7 @@ public sealed class LeaveController(VemedDbContext db, UserManager<IdentityUser>
             .OrderByDescending(x => x.RequestedUtc)
             .Select(x => new LeaveItemResponse(x.Id, employee.EmployeeCode, employee.FullName,
                 x.LeaveType, x.StartDate, x.EndDate, x.Reason, x.Status,
-                x.RequestedUtc, x.ReviewerComment))
+                x.RequestedUtc, x.ReviewerComment, x.ManagerReviewerComment))
             .ToListAsync(ct);
         return Ok(requests);
     }
@@ -60,11 +60,15 @@ public sealed class LeaveController(VemedDbContext db, UserManager<IdentityUser>
 
         var overlaps = await db.LeaveRequests.AnyAsync(x =>
             x.EmployeeId == employee.Id &&
-            (x.Status == "Pending" || x.Status == "Approved") &&
+            (x.Status == "PendingManager" || x.Status == "PendingHR" || x.Status == "Pending" || x.Status == "Approved") &&
             x.StartDate <= request.EndDate && x.EndDate >= request.StartDate, ct);
         if (overlaps)
             return Conflict(new { message = "This request overlaps an existing pending or approved leave request." });
 
+        var managerUserId = employee.ReportingManagerEmployeeId.HasValue
+            ? await db.Employees.Where(x => x.Id == employee.ReportingManagerEmployeeId.Value && x.IsActive)
+                .Select(x => x.UserId).SingleOrDefaultAsync(ct)
+            : null;
         var leave = new LeaveRequest
         {
             EmployeeId = employee.Id,
@@ -72,41 +76,57 @@ public sealed class LeaveController(VemedDbContext db, UserManager<IdentityUser>
             StartDate = request.StartDate,
             EndDate = request.EndDate,
             Reason = reason,
-            Status = "Pending",
+            Status = managerUserId is null ? "PendingHR" : "PendingManager",
             RequestedUtc = DateTime.UtcNow
         };
         db.LeaveRequests.Add(leave);
-        var reviewerIds = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var role in new[] { VemedRoles.HR, VemedRoles.Management, VemedRoles.Admin, VemedRoles.SuperAdmin })
-            foreach (var reviewer in await users.GetUsersInRoleAsync(role))
-                reviewerIds.Add(reviewer.Id);
-        foreach (var reviewerId in reviewerIds)
+
+        if (managerUserId is not null)
+        {
             db.UserNotifications.Add(new UserNotification
             {
-                UserId = reviewerId, Title = "Leave request submitted",
+                UserId = managerUserId, Title = "Leave request requires your review",
                 Message = employee.FullName + " (" + employee.EmployeeCode + ") submitted a " + leaveType + " leave request.",
                 Link = "/leave", CreatedUtc = DateTime.UtcNow
             });
+        }
+        else
+        {
+            await NotifyHr("Leave request submitted", employee.FullName + " (" + employee.EmployeeCode +
+                ") submitted a " + leaveType + " leave request for HR review.", ct);
+        }
+
         await db.SaveChangesAsync(ct);
-        return Created($"/api/leave/mine", new { leave.Id, leave.Status, leave.StartDate, leave.EndDate });
+        return Created("/api/leave/mine", new { leave.Id, leave.Status, leave.StartDate, leave.EndDate });
     }
 
     [HttpGet]
-    [Authorize(Roles = VemedRoles.HrManagementAdmin)]
     public async Task<IActionResult> ListAll(CancellationToken ct)
     {
-        var items = await db.LeaveRequests.AsNoTracking()
-            .Join(db.Employees.AsNoTracking(), leave => leave.EmployeeId, employee => employee.Id,
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var isHr = User.IsInRole(VemedRoles.HR) || User.IsInRole(VemedRoles.SuperAdmin);
+        var managerEmployeeId = await db.Employees.AsNoTracking()
+            .Where(x => x.UserId == userId && x.IsActive)
+            .Select(x => (int?)x.Id).SingleOrDefaultAsync(ct);
+
+        var query = db.LeaveRequests.AsNoTracking();
+        if (isHr)
+            query = query.Where(x => x.Status != "PendingManager");
+        else if (managerEmployeeId.HasValue)
+            query = query.Where(x => x.Status == "PendingManager" &&
+                db.Employees.Any(e => e.Id == x.EmployeeId && e.ReportingManagerEmployeeId == managerEmployeeId.Value));
+        else
+            return Forbid();
+
+        var items = await query.Join(db.Employees.AsNoTracking(), leave => leave.EmployeeId, employee => employee.Id,
                 (leave, employee) => new LeaveItemResponse(leave.Id, employee.EmployeeCode,
                     employee.FullName, leave.LeaveType, leave.StartDate, leave.EndDate,
-                    leave.Reason, leave.Status, leave.RequestedUtc, leave.ReviewerComment))
-            .OrderByDescending(x => x.RequestedUtc)
-            .ToListAsync(ct);
+                    leave.Reason, leave.Status, leave.RequestedUtc, leave.ReviewerComment, leave.ManagerReviewerComment))
+            .OrderByDescending(x => x.RequestedUtc).ToListAsync(ct);
         return Ok(items);
     }
 
     [HttpPut("{id:int}/decision")]
-    [Authorize(Roles = VemedRoles.HrManagementAdmin)]
     public async Task<IActionResult> Decide(int id, LeaveDecisionRequest request, CancellationToken ct)
     {
         var decision = request.Decision?.Trim();
@@ -117,34 +137,85 @@ public sealed class LeaveController(VemedDbContext db, UserManager<IdentityUser>
 
         var leave = await db.LeaveRequests.SingleOrDefaultAsync(x => x.Id == id, ct);
         if (leave is null) return NotFound();
-        if (leave.Status != "Pending")
-            return Conflict(new { message = "Only pending leave requests can be reviewed." });
+        var employee = await db.Employees.SingleOrDefaultAsync(x => x.Id == leave.EmployeeId, ct);
+        if (employee is null) return NotFound();
 
-        if (decision == "Approved")
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var isSuperAdmin = User.IsInRole(VemedRoles.SuperAdmin);
+        var isHr = User.IsInRole(VemedRoles.HR);
+        var managerEmployeeId = await db.Employees.Where(x => x.UserId == userId && x.IsActive)
+            .Select(x => (int?)x.Id).SingleOrDefaultAsync(ct);
+        var comment = string.IsNullOrWhiteSpace(request.Comment) ? null : request.Comment.Trim();
+
+        if (leave.Status == "PendingManager")
         {
-            var overlaps = await db.LeaveRequests.AnyAsync(x =>
-                x.Id != leave.Id && x.EmployeeId == leave.EmployeeId &&
-                x.Status == "Approved" && x.StartDate <= leave.EndDate && x.EndDate >= leave.StartDate, ct);
-            if (overlaps)
-                return Conflict(new { message = "An approved leave request now overlaps these dates." });
+            if (!isSuperAdmin && (!managerEmployeeId.HasValue ||
+                employee.ReportingManagerEmployeeId != managerEmployeeId.Value))
+                return Forbid();
+
+            leave.ManagerReviewedByUserId = userId;
+            leave.ManagerReviewedUtc = DateTime.UtcNow;
+            leave.ManagerReviewerComment = comment;
+            if (decision == "Rejected")
+            {
+                leave.Status = "Rejected";
+                leave.ReviewedByUserId = userId;
+                leave.ReviewedUtc = DateTime.UtcNow;
+                leave.ReviewerComment = comment;
+                await NotifyEmployee(employee.UserId, leave, "rejected", ct);
+            }
+            else
+            {
+                leave.Status = "PendingHR";
+                await NotifyHr("Leave request requires HR approval", employee.FullName + " (" +
+                    employee.EmployeeCode + ") has a manager-approved " + leave.LeaveType + " leave request.", ct);
+            }
+        }
+        else if (leave.Status == "PendingHR")
+        {
+            if (!isHr && !isSuperAdmin) return Forbid();
+            if (decision == "Approved")
+            {
+                var overlaps = await db.LeaveRequests.AnyAsync(x =>
+                    x.Id != leave.Id && x.EmployeeId == leave.EmployeeId && x.Status == "Approved" &&
+                    x.StartDate <= leave.EndDate && x.EndDate >= leave.StartDate, ct);
+                if (overlaps)
+                    return Conflict(new { message = "An approved leave request now overlaps these dates." });
+            }
+            leave.Status = decision;
+            leave.ReviewedByUserId = userId;
+            leave.ReviewedUtc = DateTime.UtcNow;
+            leave.ReviewerComment = comment;
+            await NotifyEmployee(employee.UserId, leave, decision.ToLowerInvariant(), ct);
+        }
+        else
+        {
+            return Conflict(new { message = "Only requests awaiting your review can be decided." });
         }
 
-        leave.Status = decision;
-        leave.ReviewedByUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        leave.ReviewedUtc = DateTime.UtcNow;
-        leave.ReviewerComment = string.IsNullOrWhiteSpace(request.Comment) ? null : request.Comment.Trim();
-        var employeeUserId = await db.Employees.Where(x => x.Id == leave.EmployeeId)
-            .Select(x => x.UserId).SingleOrDefaultAsync(ct);
-        if (!string.IsNullOrWhiteSpace(employeeUserId))
+        await db.SaveChangesAsync(ct);
+        return Ok(new { leave.Id, leave.Status, leave.ManagerReviewedUtc, leave.ReviewedUtc });
+    }
+
+    private async Task NotifyHr(string title, string message, CancellationToken ct)
+    {
+        foreach (var reviewer in await users.GetUsersInRoleAsync(VemedRoles.HR))
             db.UserNotifications.Add(new UserNotification
             {
-                UserId = employeeUserId, Title = "Leave request " + decision.ToLowerInvariant(),
-                Message = "Your " + leave.LeaveType + " leave request for " + leave.StartDate.ToString("yyyy-MM-dd") +
-                    " to " + leave.EndDate.ToString("yyyy-MM-dd") + " was " + decision.ToLowerInvariant() + ".",
-                Link = "/leave", CreatedUtc = DateTime.UtcNow
+                UserId = reviewer.Id, Title = title, Message = message, Link = "/leave", CreatedUtc = DateTime.UtcNow
             });
-        await db.SaveChangesAsync(ct);
-        return Ok(new { leave.Id, leave.Status, leave.ReviewedUtc });
+    }
+
+    private void NotifyEmployee(string? employeeUserId, LeaveRequest leave, string decision, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(employeeUserId)) return;
+        db.UserNotifications.Add(new UserNotification
+        {
+            UserId = employeeUserId, Title = "Leave request " + decision,
+            Message = "Your " + leave.LeaveType + " leave request for " + leave.StartDate.ToString("yyyy-MM-dd") +
+                " to " + leave.EndDate.ToString("yyyy-MM-dd") + " was " + decision + ".",
+            Link = "/leave", CreatedUtc = DateTime.UtcNow
+        });
     }
 }
 
@@ -152,4 +223,4 @@ public sealed record ApplyLeaveRequest(string LeaveType, DateOnly StartDate, Dat
 public sealed record LeaveDecisionRequest(string Decision, string? Comment);
 public sealed record LeaveItemResponse(int Id, string EmployeeCode, string EmployeeName,
     string LeaveType, DateOnly StartDate, DateOnly EndDate, string Reason,
-    string Status, DateTime RequestedUtc, string? ReviewerComment);
+    string Status, DateTime RequestedUtc, string? ReviewerComment, string? ManagerReviewerComment);
