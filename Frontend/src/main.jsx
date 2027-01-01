@@ -1135,6 +1135,7 @@ function ModuleWorkspace({session,csrfToken}) {
 
 function App() {
   const [activeModule, setActiveModule] = useState('dashboard');
+  const [canReviewLeaves, setCanReviewLeaves] = useState(false);
   function openModule(module) { setActiveModule(module); window.dispatchEvent(new CustomEvent('vemed-module-change', { detail: module })); }
   const [session, setSession] = useState(null);
   const [csrfToken, setCsrfToken] = useState('');
@@ -1153,6 +1154,21 @@ function App() {
     })();
     return () => { alive = false; };
   }, []);
+  useEffect(() => {
+    let alive = true;
+    setCanReviewLeaves(false);
+    if (!session) return () => { alive = false; };
+    if ((session.roles || []).some(role => ['HR','SuperAdmin'].includes(role))) {
+      setCanReviewLeaves(true);
+      return () => { alive = false; };
+    }
+    if ((session.roles || []).includes('Employee')) {
+      fetch(`${apiBase}/api/leave`, { credentials: 'include' })
+        .then(response => { if (alive) setCanReviewLeaves(response.ok); })
+        .catch(() => { if (alive) setCanReviewLeaves(false); });
+    }
+    return () => { alive = false; };
+  }, [session]);
 
   async function logout() {
     const response = await fetch(`${apiBase}/api/auth/logout`, {
@@ -1179,7 +1195,7 @@ function App() {
             {session.roles?.some(role => ['Employee','HR','Management','Admin','SuperAdmin'].includes(role)) && <button className={activeModule === 'attendance' ? 'nav-item active' : 'nav-item'} onClick={() => openModule('attendance')}><span className="nav-icon">◷</span>Attendance</button>}
             {session.roles?.some(role => ['HR','Admin','SuperAdmin'].includes(role)) && <button className={activeModule === 'shifts' ? 'nav-item active' : 'nav-item'} onClick={() => openModule('shifts')}><span className="nav-icon">⇄</span>Shift Management</button>}
             {session.roles?.includes('Employee') && <button className={activeModule === 'leave' ? 'nav-item active' : 'nav-item'} onClick={() => openModule('leave')}><span className="nav-icon">▤</span>My Leave</button>}
-            {session.roles?.some(role => ['Employee','HR','SuperAdmin'].includes(role)) && <button className={activeModule === 'leave-approvals' ? 'nav-item active' : 'nav-item'} onClick={() => openModule('leave-approvals')}><span className="nav-icon">✓</span>Leave Approvals</button>}
+            {canReviewLeaves && <button className={activeModule === 'leave-approvals' ? 'nav-item active' : 'nav-item'} onClick={() => openModule('leave-approvals')}><span className="nav-icon">✓</span>Leave Approvals</button>}
           </div>
           <div className="sidebar-group"><span className="sidebar-label">PAY & SELF SERVICE</span>
             <button className={activeModule === 'payroll' ? 'nav-item active' : 'nav-item'} onClick={() => openModule('payroll')}><span className="nav-icon">₹</span>Monthly Payroll</button>
