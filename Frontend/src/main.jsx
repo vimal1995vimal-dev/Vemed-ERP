@@ -492,13 +492,14 @@ function AttendanceAdmin({ csrfToken }) {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   async function load() {
-    const [er, ar] = await Promise.all([
+    const [er, ar, sr] = await Promise.all([
       fetch(`${apiBase}/api/employees?pageSize=200`, { credentials: 'include' }),
-      fetch(`${apiBase}/api/attendance?date=${date}`, { credentials: 'include' })
+      fetch(`${apiBase}/api/attendance?date=${date}`, { credentials: 'include' }),
+      fetch(`${apiBase}/api/shifts/assignments?date=${date}`, { credentials: 'include' })
     ]);
-    if (!er.ok || !ar.ok) throw new Error('Could not load employees or attendance.');
+    if (!er.ok || !ar.ok || !sr.ok) throw new Error('Could not load employees, attendance or assigned shifts.');
     const employeePage = await er.json(); const e = employeePage.items || []; const a = await ar.json();
-    setEmployees(e); setItems(a.items || []);
+    setEmployees(e); setItems(a.items || []); setAssignments(await sr.json());
     if (!employeeId && e.length) setEmployeeId(String(e[0].id));
   }
   useEffect(() => { load().catch(e => setError(e.message)); }, [date]);
@@ -532,9 +533,18 @@ function AttendanceAdmin({ csrfToken }) {
       <button type="submit" disabled={!employeeId}>Save attendance</button>
     </form>
     {error && <p className="message error">{error}</p>}{message && <p className="message success">{message}</p>}
-    <div className="leave-list"><h3>Records for {date}</h3>{items.map(x => <article key={x.id}>
-      <strong>{x.employeeCode} — {x.employeeName}</strong><p>{x.status} · {x.inTime || '—'} to {x.outTime || '—'}</p>
-    </article>)}</div>
+    <div className="leave-list"><h3>Records for {date}</h3>{items.map(x => {
+      const shift = assignments.find(a => a.employeeId === x.employeeId);
+      const toMinutes = value => { if (!value) return null; const parts = value.slice(0,5).split(':').map(Number); return parts[0] * 60 + parts[1]; };
+      const actualMinutes = toMinutes(x.inTime);
+      const expectedMinutes = shift ? toMinutes(shift.startTime) : null;
+      const late = actualMinutes !== null && expectedMinutes !== null && actualMinutes > expectedMinutes + (shift.graceMinutes || 0);
+      return <article key={x.id}>
+        <strong>{x.employeeCode} — {x.employeeName}</strong><p>{x.status} · {x.inTime || '—'} to {x.outTime || '—'}</p>
+        <small>{shift ? `Assigned shift: ${shift.shiftName} (${shift.startTime}–${shift.endTime}), grace ${shift.graceMinutes} min` : 'No shift assigned for this date'}</small>
+        {late && <p className="message error">Late arrival · Expected by {shift.startTime} + {shift.graceMinutes} min grace</p>}
+      </article>;
+    })}</div>
   </section>;
 }
 
