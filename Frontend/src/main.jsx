@@ -549,6 +549,7 @@ function ShiftManagement({ csrfToken }) {
   const [employeeId, setEmployeeId] = useState('');
   const [shiftId, setShiftId] = useState('');
   const [effectiveFrom, setEffectiveFrom] = useState(new Date().toISOString().slice(0,10));
+  const [effectiveTo, setEffectiveTo] = useState('');
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   async function load() {
@@ -601,7 +602,7 @@ function ShiftManagement({ csrfToken }) {
   }
   async function assign(event) {
     event.preventDefault(); setError(''); setMessage('');
-    try { await post('/api/shifts/assignments', { employeeId: Number(employeeId), workShiftId: Number(shiftId), effectiveFrom, effectiveTo: null });
+    try { await post('/api/shifts/assignments', { employeeId: Number(employeeId), workShiftId: Number(shiftId), effectiveFrom, effectiveTo: effectiveTo || null });
       setMessage('Shift assigned to employee.'); await load(); }
     catch(e) { setError(e.message); }
   }
@@ -618,7 +619,9 @@ function ShiftManagement({ csrfToken }) {
       <label htmlFor="shift-employee">Employee</label><select id="shift-employee" value={employeeId} onChange={e=>setEmployeeId(e.target.value)}>{employees.map(e=><option key={e.id} value={e.id}>{e.employeeCode} — {e.fullName}</option>)}</select>
       <label htmlFor="shift-choice">Shift</label><select id="shift-choice" value={shiftId} onChange={e=>setShiftId(e.target.value)}>{shifts.map(s=><option key={s.id} value={s.id}>{s.name} ({s.startTime}–{s.endTime})</option>)}</select>
       <label htmlFor="shift-effective">Effective from</label><input id="shift-effective" type="date" value={effectiveFrom} onChange={e=>setEffectiveFrom(e.target.value)} required />
-      <button type="submit" disabled={!employeeId || !shiftId}>Assign shift</button>
+      <label htmlFor="shift-effective-to">Effective to (optional)</label><input id="shift-effective-to" type="date" min={effectiveFrom} value={effectiveTo} onChange={e=>setEffectiveTo(e.target.value)} />
+      <small>Leave blank for an ongoing assignment. Overlapping date ranges are rejected by the server.</small>
+      <button type="submit" disabled={!employeeId || !shiftId || (effectiveTo && effectiveTo < effectiveFrom)}>Assign shift</button>
     </form>
     {error && <p className="message error">{error}</p>}{message && <p className="message success">{message}</p>}
     <div className="leave-list"><h3>Employee shift history</h3>
