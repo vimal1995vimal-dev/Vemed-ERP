@@ -79,8 +79,8 @@ builder.Services.ConfigureApplicationCookie(options =>
 });
 builder.Services.AddAuthorization(options =>
 {
-    options.AddPolicy("HrManagement", policy => policy.RequireRole(VemedRoles.HR, VemedRoles.Management, VemedRoles.Admin));
-    options.AddPolicy("HrAdmin", policy => policy.RequireRole(VemedRoles.HR, VemedRoles.Admin));
+    options.AddPolicy("HrManagement", policy => policy.RequireRole(VemedRoles.HrManagementAdmin.Split(',')));
+    options.AddPolicy("HrAdmin", policy => policy.RequireRole(VemedRoles.HrAdmin.Split(',')));
 });
 builder.Services.AddCors(options => options.AddPolicy("Frontend", policy =>
     policy.WithOrigins(builder.Configuration["Frontend:Origin"] ?? "http://localhost:5173")
