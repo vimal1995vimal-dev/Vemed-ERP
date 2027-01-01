@@ -479,7 +479,7 @@ function AttendanceEmployee() {
   </section>;
 }
 
-function AttendanceDailyDetail({ date, employees }) {
+function AttendanceDailyDetail({ date, employees, department }) {
   const [employeeId, setEmployeeId] = useState('');
   const [items, setItems] = useState([]);
   const [busy, setBusy] = useState(false);
@@ -494,6 +494,7 @@ function AttendanceDailyDetail({ date, employees }) {
       const to = date.slice(0,7) + '-' + String(new Date(year, month, 0).getDate()).padStart(2, '0');
       const query = new URLSearchParams({ from, to });
       if (employeeId) query.set('employeeId', employeeId);
+      if (department) query.set('department', department);
       const response = await fetch(apiBase + '/api/attendance/daily-detail?' + query.toString(), { credentials: 'include' });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.message || 'Could not load daily attendance detail.');
@@ -501,7 +502,7 @@ function AttendanceDailyDetail({ date, employees }) {
     } catch (e) { setError(e.message); }
     finally { setBusy(false); }
   }
-  useEffect(() => { load(); }, [date, employeeId]);
+  useEffect(() => { load(); }, [date, employeeId, department]);
   const fmtMinutes = value => value == null ? '—' : Math.floor(value / 60) + 'h ' + (value % 60) + 'm';
   return <div className="leave-list">
     <div className="section-heading"><h3>Employee-wise daily detail {range ? '(' + range.from + ' to ' + range.to + ')' : ''}</h3>
@@ -531,6 +532,7 @@ function AttendanceAdmin({ csrfToken }) {
   const [items, setItems] = useState([]);
   const [monthlySummary, setMonthlySummary] = useState([]);
   const [summaryRange, setSummaryRange] = useState(null);
+  const [department, setDepartment] = useState("");
   const [employeeId, setEmployeeId] = useState('');
   const [date, setDate] = useState(new Date().toISOString().slice(0,10));
   const [status, setStatus] = useState('Present');
@@ -547,7 +549,7 @@ function AttendanceAdmin({ csrfToken }) {
       fetch(`${apiBase}/api/employees?pageSize=200`, { credentials: 'include' }),
       fetch(`${apiBase}/api/attendance?date=${date}`, { credentials: 'include' }),
       fetch(`${apiBase}/api/shifts/assignments?date=${date}`, { credentials: 'include' }),
-      fetch(`${apiBase}/api/attendance/monthly-summary?from=${monthStart}&to=${monthEnd}`, { credentials: 'include' })
+      fetch(`${apiBase}/api/attendance/monthly-summary?from=${monthStart}&to=${monthEnd}${department ? `&department=${encodeURIComponent(department)}` : ""}`, { credentials: 'include' })
     ]);
     if (!er.ok || !ar.ok || !sr.ok || !mr.ok) throw new Error('Could not load employees, attendance, shifts or monthly summary.');
     const employeePage = await er.json(); const e = employeePage.items || []; const a = await ar.json();
@@ -556,14 +558,14 @@ function AttendanceAdmin({ csrfToken }) {
     setMonthlySummary(monthly.items || []); setSummaryRange({ from: monthly.from, to: monthly.to });
     if (!employeeId && e.length) setEmployeeId(String(e[0].id));
   }
-  useEffect(() => { load().catch(e => setError(e.message)); }, [date]);
+  useEffect(() => { load().catch(e => setError(e.message)); }, [date, department]);
   async function exportMonthlySummary() {
     setError('');
     try {
       const [year, month] = date.split('-').map(Number);
       const from = `${date.slice(0,7)}-01`;
       const to = `${date.slice(0,7)}-${String(new Date(year, month, 0).getDate()).padStart(2, '0')}`;
-      const response = await fetch(`${apiBase}/api/attendance/monthly-summary/export?from=${from}&to=${to}`, { credentials: 'include' });
+      const response = await fetch(`${apiBase}/api/attendance/monthly-summary/export?from=${from}&to=${to}${department ? `&department=${encodeURIComponent(department)}` : ""}`, { credentials: 'include' });
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
         throw new Error(data.message || 'Excel export failed.');
@@ -592,6 +594,7 @@ function AttendanceAdmin({ csrfToken }) {
     } catch (e) { setError(e.message); }
   }
   return <section className="import-panel"><p className="eyebrow">HR ATTENDANCE REGISTER</p><h2>Daily attendance</h2>
+    <div className="filter-row"><label htmlFor="att-department">Department filter</label><select id="att-department" value={department} onChange={e => setDepartment(e.target.value)}><option value="">All departments</option>{[...new Set(employees.map(e => e.department).filter(Boolean))].sort().map(d => <option key={d} value={d}>{d}</option>)}</select></div>
     <form onSubmit={save}>
       <label htmlFor="att-date">Attendance date</label><input id="att-date" type="date" value={date} onChange={e => setDate(e.target.value)} required />
       <label htmlFor="att-employee">Employee</label><select id="att-employee" value={employeeId} onChange={e => setEmployeeId(e.target.value)} required>
@@ -609,10 +612,10 @@ function AttendanceAdmin({ csrfToken }) {
     {error && <p className="message error">{error}</p>}{message && <p className="message success">{message}</p>}
     <div className="leave-list"><div className="section-heading"><h3>Monthly attendance summary {summaryRange ? `(${summaryRange.from} to ${summaryRange.to})` : ''}</h3><button type="button" onClick={exportMonthlySummary} disabled={!monthlySummary.length}>Export Excel</button></div>
       <div className="table-wrap"><table><thead><tr><th>Employee</th><th>Present</th><th>Half Day</th><th>Absent</th><th>Leave</th><th>Late</th><th>Early Leave</th><th>Net Hours</th></tr></thead>
-        <tbody>{monthlySummary.map(x => <tr key={x.id}><td>{x.employeeCode} — {x.employeeName}</td><td>{x.present}</td><td>{x.halfDay}</td><td>{x.absent}</td><td>{x.leave}</td><td>{x.lateComing}</td><td>{x.earlyLeaving}</td><td>{Math.floor(x.netWorkingMinutes / 60)}h {x.netWorkingMinutes % 60}m</td></tr>)}</tbody>
+        <tbody>{monthlySummary.map(x => <tr key={x.id}><td>{x.employeeCode} — {x.employeeName}{x.department ? ` · ${x.department}` : ""}</td><td>{x.present}</td><td>{x.halfDay}</td><td>{x.absent}</td><td>{x.leave}</td><td>{x.lateComing}</td><td>{x.earlyLeaving}</td><td>{Math.floor(x.netWorkingMinutes / 60)}h {x.netWorkingMinutes % 60}m</td></tr>)}</tbody>
       </table></div>
     </div>
-    <AttendanceDailyDetail date={date} employees={employees} />
+    <AttendanceDailyDetail date={date} employees={employees.filter(e => !department || e.department === department)} department={department} />
     <div className="leave-list"><h3>Records for {date}</h3>{items.map(x => {
       const shift = assignments.find(a => a.employeeId === x.employeeId);
       const toMinutes = value => { if (!value) return null; const parts = value.slice(0,5).split(':').map(Number); return parts[0] * 60 + parts[1]; };
