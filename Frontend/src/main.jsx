@@ -724,8 +724,8 @@ function PayrollWorkspace({ csrfToken, roles }) {
         <strong>{a.employeeCode} — {a.fullName}</strong>
         <small>Present {a.present} · Half day {a.halfDay} · Absent {a.absent} · Attendance leave {a.leave} · Holiday {a.holiday} · Weekly off {a.weeklyOff}</small>
         <small>Approved leave days — PL {a.approvedPLDays} · CL {a.approvedCLDays} · SL {a.approvedSLDays} · C-off {a.approvedCOffDays} · LWP {a.approvedLWPDays}</small>
-        <small>Recorded {a.recordedDays}/{a.calendarDays} · Missing {a.missingDays} · Worked-day equivalent {a.workedDayEquivalent}</small>
-        {a.missingDays > 0 && <small className="message error">Attendance incomplete: verify before payroll generation.</small>}
+        <small>Recorded {a.recordedDays}/{a.calendarDays} · Unrecorded calendar days {a.missingDays} (may include weekly offs/holidays) · Worked-day equivalent {a.workedDayEquivalent}</small>
+        {a.missingDays > 0 && <small className="message error">Unrecorded days may include weekly offs/holidays; verify against the shift roster before payroll generation.</small>}
       </article>)}
       <form onSubmit={generate}><h3>Generate monthly draft</h3>
         <div className="payroll-toolbar">
