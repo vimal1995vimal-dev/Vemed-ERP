@@ -58,15 +58,16 @@ public sealed class AttendanceController(VemedDbContext db) : ControllerBase
 
     [HttpGet("daily-detail")]
     [Authorize(Roles = VemedRoles.HrManagementAdmin)]
-    public async Task<IActionResult> DailyDetail(DateOnly from, DateOnly to, int? employeeId, CancellationToken ct)
+    public async Task<IActionResult> DailyDetail(DateOnly from, DateOnly to, int? employeeId, string? department, CancellationToken ct)
     {
         if (to < from || to.DayNumber - from.DayNumber > 30)
             return BadRequest(new { message = "Select a valid date range of up to 31 calendar days." });
 
         var employeesQuery = db.Employees.AsNoTracking().AsQueryable();
         if (employeeId.HasValue) employeesQuery = employeesQuery.Where(x => x.Id == employeeId.Value);
+        if (!string.IsNullOrWhiteSpace(department)) employeesQuery = employeesQuery.Where(x => x.Department == department.Trim());
         var employees = await employeesQuery
-            .Select(x => new { x.Id, x.EmployeeCode, EmployeeName = x.FullName })
+            .Select(x => new { x.Id, x.EmployeeCode, EmployeeName = x.FullName, Department = x.Department })
             .OrderBy(x => x.EmployeeCode).ToListAsync(ct);
         var records = await db.AttendanceRecords.AsNoTracking()
             .Where(x => x.AttendanceDate >= from && x.AttendanceDate <= to &&
@@ -113,7 +114,7 @@ public sealed class AttendanceController(VemedDbContext db) : ControllerBase
 
     [HttpGet("monthly-summary")]
     [Authorize(Roles = VemedRoles.HrManagementAdmin)]
-    public async Task<IActionResult> MonthlySummary(DateOnly? from, DateOnly? to, CancellationToken ct)
+    public async Task<IActionResult> MonthlySummary(DateOnly? from, DateOnly? to, string? department, CancellationToken ct)
     {
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         var start = from ?? new DateOnly(today.Year, today.Month, 1);
@@ -122,8 +123,8 @@ public sealed class AttendanceController(VemedDbContext db) : ControllerBase
             return BadRequest(new { message = "Select a valid date range of up to 31 calendar days." });
 
         var employees = await db.Employees.AsNoTracking()
-            .Where(x => x.IsActive)
-            .Select(x => new { x.Id, x.EmployeeCode, EmployeeName = x.FullName })
+            .Where(x => x.IsActive && (string.IsNullOrWhiteSpace(department) || x.Department == department.Trim()))
+            .Select(x => new { x.Id, x.EmployeeCode, EmployeeName = x.FullName, Department = x.Department })
             .OrderBy(x => x.EmployeeCode)
             .ToListAsync(ct);
         var records = await db.AttendanceRecords.AsNoTracking()
@@ -181,7 +182,7 @@ public sealed class AttendanceController(VemedDbContext db) : ControllerBase
 
     [HttpGet("monthly-summary/export")]
     [Authorize(Roles = VemedRoles.HrManagementAdmin)]
-    public async Task<IActionResult> ExportMonthlySummary(DateOnly? from, DateOnly? to, CancellationToken ct)
+    public async Task<IActionResult> ExportMonthlySummary(DateOnly? from, DateOnly? to, string? department, CancellationToken ct)
     {
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         var start = from ?? new DateOnly(today.Year, today.Month, 1);
@@ -189,8 +190,8 @@ public sealed class AttendanceController(VemedDbContext db) : ControllerBase
         if (end < start || end.DayNumber - start.DayNumber > 30)
             return BadRequest(new { message = "Select a valid date range of up to 31 calendar days." });
 
-        var employees = await db.Employees.AsNoTracking().Where(x => x.IsActive)
-            .Select(x => new { x.Id, x.EmployeeCode, EmployeeName = x.FullName })
+        var employees = await db.Employees.AsNoTracking().Where(x => x.IsActive && (string.IsNullOrWhiteSpace(department) || x.Department == department.Trim()))
+            .Select(x => new { x.Id, x.EmployeeCode, EmployeeName = x.FullName, Department = x.Department })
             .OrderBy(x => x.EmployeeCode).ToListAsync(ct);
         var records = await db.AttendanceRecords.AsNoTracking()
             .Where(x => x.AttendanceDate >= start && x.AttendanceDate <= end)
@@ -204,7 +205,7 @@ public sealed class AttendanceController(VemedDbContext db) : ControllerBase
 
         using var workbook = new XLWorkbook();
         var sheet = workbook.Worksheets.Add("Monthly Attendance");
-        var headers = new[] { "Employee Code", "Employee Name", "Present", "Half Day", "Absent", "Leave", "Holiday", "Weekly Off", "Late Coming", "Early Leaving", "Net Working Hours", "Recorded Days" };
+        var headers = new[] { "Employee Code", "Employee Name", "Department", "Present", "Half Day", "Absent", "Leave", "Holiday", "Weekly Off", "Late Coming", "Early Leaving", "Net Working Hours", "Recorded Days" };
         for (var i = 0; i < headers.Length; i++) sheet.Cell(1, i + 1).Value = headers[i];
         var row = 2;
         foreach (var employee in employees)
@@ -228,7 +229,7 @@ public sealed class AttendanceController(VemedDbContext db) : ControllerBase
                 if (actualOut < expectedOut + (overnight ? 1440 : 0)) early++;
                 workedMinutes += Math.Max(0, actualOut - actualIn - shift.BreakMinutes);
             }
-            var values = new object?[] { employee.EmployeeCode, employee.EmployeeName,
+            var values = new object?[] { employee.EmployeeCode, employee.EmployeeName, employee.Department ?? "",
                 employeeRecords.Count(x => x.Status == "Present"), employeeRecords.Count(x => x.Status == "HalfDay"),
                 employeeRecords.Count(x => x.Status == "Absent"), employeeRecords.Count(x => x.Status == "Leave"),
                 employeeRecords.Count(x => x.Status == "Holiday"), employeeRecords.Count(x => x.Status == "WeeklyOff"),
