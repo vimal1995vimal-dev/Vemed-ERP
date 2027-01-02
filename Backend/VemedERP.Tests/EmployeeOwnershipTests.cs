@@ -229,7 +229,7 @@ public sealed class EmployeeOwnershipTests
 
 
     [Fact]
-    public async Task MonthlySummaryReportsMissingRecordsSeparatelyFromAbsence()
+    public async Task MonthlySummaryReportsUnrecordedCalendarDaysSeparatelyFromAbsence()
     {
         await using var db = CreateDb();
         var employee = new Employee { EmployeeCode = "E300", FullName = "Summary Employee" };
@@ -250,7 +250,7 @@ public sealed class EmployeeOwnershipTests
         var itemType = item.GetType();
         Assert.Equal(1, itemType.GetProperty("RecordedDays")!.GetValue(item));
         Assert.Equal(0, itemType.GetProperty("Absent")!.GetValue(item));
-        Assert.Equal(2, itemType.GetProperty("MissingRecords")!.GetValue(item));
+        Assert.Equal(2, itemType.GetProperty("UnrecordedCalendarDays")!.GetValue(item));
     }
 
     [Fact]
