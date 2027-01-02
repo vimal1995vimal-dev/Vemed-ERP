@@ -227,4 +227,61 @@ public sealed class EmployeeOwnershipTests
         Assert.Null((await db.Employees.SingleAsync(x => x.Id == employee.Id)).ReportingManagerEmployeeId);
     }
 
+
+    [Fact]
+    public async Task MonthlySummaryReportsMissingRecordsSeparatelyFromAbsence()
+    {
+        await using var db = CreateDb();
+        var employee = new Employee { EmployeeCode = "E300", FullName = "Summary Employee" };
+        db.Employees.Add(employee);
+        await db.SaveChangesAsync();
+        db.AttendanceRecords.Add(new AttendanceRecord
+        {
+            EmployeeId = employee.Id, AttendanceDate = new DateOnly(2026, 12, 1), Status = "Present"
+        });
+        await db.SaveChangesAsync();
+        var controller = new AttendanceController(db);
+        SignInAsHr(controller);
+        var result = await controller.MonthlySummary(
+            new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 3), null, CancellationToken.None);
+        var ok = Assert.IsType<OkObjectResult>(result);
+        var items = (System.Collections.IEnumerable)ok.Value!.GetType().GetProperty("items")!.GetValue(ok.Value)!;
+        var item = Assert.Single(items.Cast<object>());
+        var itemType = item.GetType();
+        Assert.Equal(1, itemType.GetProperty("RecordedDays")!.GetValue(item));
+        Assert.Equal(0, itemType.GetProperty("Absent")!.GetValue(item));
+        Assert.Equal(2, itemType.GetProperty("MissingRecords")!.GetValue(item));
+    }
+
+    [Fact]
+    public async Task MonthlySummaryIncludesOnlyApprovedLeaveCalendarDaysClippedToPeriod()
+    {
+        await using var db = CreateDb();
+        var employee = new Employee { EmployeeCode = "E301", FullName = "Leave Summary Employee" };
+        db.Employees.Add(employee);
+        await db.SaveChangesAsync();
+        db.LeaveRequests.AddRange(
+            new LeaveRequest
+            {
+                EmployeeId = employee.Id, LeaveType = "PL", StartDate = new DateOnly(2026, 11, 30),
+                EndDate = new DateOnly(2026, 12, 2), Reason = "Approved leave", Status = "Approved"
+            },
+            new LeaveRequest
+            {
+                EmployeeId = employee.Id, LeaveType = "CL", StartDate = new DateOnly(2026, 12, 3),
+                EndDate = new DateOnly(2026, 12, 3), Reason = "Pending leave", Status = "PendingHR"
+            });
+        await db.SaveChangesAsync();
+        var controller = new AttendanceController(db);
+        SignInAsHr(controller);
+        var result = await controller.MonthlySummary(
+            new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 3), null, CancellationToken.None);
+        var ok = Assert.IsType<OkObjectResult>(result);
+        var items = (System.Collections.IEnumerable)ok.Value!.GetType().GetProperty("items")!.GetValue(ok.Value)!;
+        var item = Assert.Single(items.Cast<object>());
+        var itemType = item.GetType();
+        Assert.Equal(2, itemType.GetProperty("ApprovedPLCalendarDays")!.GetValue(item));
+        Assert.Equal(0, itemType.GetProperty("ApprovedCLCalendarDays")!.GetValue(item));
+    }
+
 }
