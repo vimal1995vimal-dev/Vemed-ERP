@@ -42,6 +42,10 @@ public sealed class EmployeeDocumentsController(VemedDbContext db, IWebHostEnvir
     [RequestSizeLimit(MaxBytes + 128 * 1024)]
     public async Task<IActionResult> Upload([FromForm] IFormFile? file, [FromForm] string? documentType, CancellationToken ct)
     {
+        // File uploads stay disabled until durable private object storage and malware scanning are configured.
+        return StatusCode(StatusCodes.Status503ServiceUnavailable,
+            new { message = "Employee document uploads are temporarily disabled while secure storage and malware scanning are configured." });
+
         var employeeId = await CurrentEmployeeId(ct);
         if (!employeeId.HasValue) return NotFound();
         if (file is null || file.Length is <= 0 or > MaxBytes)
