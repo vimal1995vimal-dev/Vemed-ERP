@@ -136,6 +136,10 @@ public sealed class AttendanceController(VemedDbContext db) : ControllerBase
             .Join(db.WorkShifts.AsNoTracking(), a => a.WorkShiftId, s => s.Id,
                 (a, s) => new { a.EmployeeId, a.EffectiveFrom, a.EffectiveTo, s.StartTime, s.EndTime, s.BreakMinutes, s.GraceMinutes })
             .ToListAsync(ct);
+        var approvedLeaves = await db.LeaveRequests.AsNoTracking()
+            .Where(x => x.Status == "Approved" && x.StartDate <= end && x.EndDate >= start)
+            .Select(x => new { x.EmployeeId, x.LeaveType, x.StartDate, x.EndDate })
+            .ToListAsync(ct);
 
         var result = employees.Select(employee =>
         {
@@ -164,11 +168,23 @@ public sealed class AttendanceController(VemedDbContext db) : ControllerBase
                 if (actualOut < scheduledOut) early++;
                 workedMinutes += Math.Max(0, actualOut - actualIn - shift.BreakMinutes);
             }
+            var employeeLeaves = approvedLeaves.Where(x => x.EmployeeId == employee.Id).ToList();
+            int ApprovedLeaveDays(string type) => employeeLeaves
+                .Where(x => x.LeaveType == type)
+                .Sum(x => Math.Max(0, Math.Min(end.DayNumber, x.EndDate.DayNumber) -
+                    Math.Max(start.DayNumber, x.StartDate.DayNumber) + 1));
+            var calendarDays = end.DayNumber - start.DayNumber + 1;
             return new
             {
                 employee.Id, employee.EmployeeCode, employee.EmployeeName,
+                ApprovedPLCalendarDays = ApprovedLeaveDays("PL"),
+                ApprovedCLCalendarDays = ApprovedLeaveDays("CL"),
+                ApprovedSLCalendarDays = ApprovedLeaveDays("SL"),
+                ApprovedCOffCalendarDays = ApprovedLeaveDays("C-off"),
+                ApprovedLWPCalendarDays = ApprovedLeaveDays("LWP"),
                 Present = present, HalfDay = halfDay,
                 Absent = employeeRecords.Count(x => x.Status == "Absent"),
+                MissingRecords = Math.Max(0, calendarDays - employeeRecords.Count),
                 Leave = employeeRecords.Count(x => x.Status == "Leave"),
                 Holiday = employeeRecords.Count(x => x.Status == "Holiday"),
                 WeeklyOff = employeeRecords.Count(x => x.Status == "WeeklyOff"),
@@ -202,10 +218,14 @@ public sealed class AttendanceController(VemedDbContext db) : ControllerBase
             .Join(db.WorkShifts.AsNoTracking(), a => a.WorkShiftId, s => s.Id,
                 (a, s) => new { a.EmployeeId, a.EffectiveFrom, a.EffectiveTo, s.StartTime, s.EndTime, s.BreakMinutes, s.GraceMinutes })
             .ToListAsync(ct);
+        var approvedLeaves = await db.LeaveRequests.AsNoTracking()
+            .Where(x => x.Status == "Approved" && x.StartDate <= end && x.EndDate >= start)
+            .Select(x => new { x.EmployeeId, x.LeaveType, x.StartDate, x.EndDate })
+            .ToListAsync(ct);
 
         using var workbook = new XLWorkbook();
         var sheet = workbook.Worksheets.Add("Monthly Attendance");
-        var headers = new[] { "Employee Code", "Employee Name", "Department", "Present", "Half Day", "Absent", "Leave", "Holiday", "Weekly Off", "Late Coming", "Early Leaving", "Net Working Hours", "Recorded Days" };
+        var headers = new[] { "Employee Code", "Employee Name", "Department", "Present", "Half Day", "Absent", "Leave", "Holiday", "Weekly Off", "Late Coming", "Early Leaving", "Net Working Hours", "Recorded Days", "Missing Records" };
         for (var i = 0; i < headers.Length; i++) sheet.Cell(1, i + 1).Value = headers[i];
         var row = 2;
         foreach (var employee in employees)
@@ -233,7 +253,8 @@ public sealed class AttendanceController(VemedDbContext db) : ControllerBase
                 employeeRecords.Count(x => x.Status == "Present"), employeeRecords.Count(x => x.Status == "HalfDay"),
                 employeeRecords.Count(x => x.Status == "Absent"), employeeRecords.Count(x => x.Status == "Leave"),
                 employeeRecords.Count(x => x.Status == "Holiday"), employeeRecords.Count(x => x.Status == "WeeklyOff"),
-                late, early, Math.Round(workedMinutes / 60m, 2), employeeRecords.Count };
+                late, early, Math.Round(workedMinutes / 60m, 2), employeeRecords.Count,
+                Math.Max(0, end.DayNumber - start.DayNumber + 1 - employeeRecords.Count) };
             for (var i = 0; i < values.Length; i++) sheet.Cell(row, i + 1).Value = XLCellValue.FromObject(values[i]);
             row++;
         }
