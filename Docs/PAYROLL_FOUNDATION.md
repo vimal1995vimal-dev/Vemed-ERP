@@ -10,7 +10,7 @@ HR, Management, Admin and SuperAdmin:
 - `GET /api/payroll/{year}/{month}` — view the period payroll register.
 - `GET /api/payroll/{year}/{month}/attendance-summary` — view advisory attendance and approved leave totals.
 
-HR:
+HR/Admin/SuperAdmin:
 - `PUT /api/payroll/{id}/hr-review` — move a Draft entry to HRReviewed.
 
 Management or SuperAdmin:
