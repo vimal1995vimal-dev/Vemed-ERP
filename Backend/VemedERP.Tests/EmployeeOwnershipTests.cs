@@ -92,4 +92,67 @@ public sealed class EmployeeOwnershipTests
         Assert.Throws<System.Security.Cryptography.AuthenticationTagMismatchException>(() =>
             protector.Unprotect(Convert.ToBase64String(tampered), encrypted.Nonce, encrypted.AuthTag));
     }
+
+    private static void SignInAsHr(ControllerBase controller)
+    {
+        var identity = new ClaimsIdentity(
+            [new Claim(ClaimTypes.NameIdentifier, "hr-user"), new Claim(ClaimTypes.Role, "HR")],
+            "Test");
+        controller.ControllerContext = new ControllerContext
+        {
+            HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(identity) }
+        };
+    }
+
+    [Fact]
+    public async Task AttendanceUpsertAllowsNextDayOutTimeForAssignedOvernightShift()
+    {
+        await using var db = CreateDb();
+        var employee = new Employee { EmployeeCode = "E100", FullName = "Night Shift Employee" };
+        var shift = new WorkShift
+        {
+            Name = "Night C", StartTime = new TimeOnly(23, 0), EndTime = new TimeOnly(7, 15),
+            BreakMinutes = 30, GraceMinutes = 5
+        };
+        db.Employees.Add(employee);
+        db.WorkShifts.Add(shift);
+        await db.SaveChangesAsync();
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        db.EmployeeShiftAssignments.Add(new EmployeeShiftAssignment
+        {
+            EmployeeId = employee.Id, WorkShiftId = shift.Id, EffectiveFrom = today
+        });
+        await db.SaveChangesAsync();
+
+        var controller = new AttendanceController(db);
+        SignInAsHr(controller);
+        var result = await controller.Upsert(employee.Id, today,
+            new AttendanceUpsertRequest("Present", new TimeOnly(23, 0), new TimeOnly(7, 15), null),
+            CancellationToken.None);
+
+        Assert.IsType<OkObjectResult>(result);
+        var saved = await db.AttendanceRecords.SingleAsync();
+        Assert.Equal(new TimeOnly(23, 0), saved.InTime);
+        Assert.Equal(new TimeOnly(7, 15), saved.OutTime);
+    }
+
+    [Fact]
+    public async Task AttendanceUpsertRejectsNextDayOutTimeWithoutOvernightShift()
+    {
+        await using var db = CreateDb();
+        var employee = new Employee { EmployeeCode = "E101", FullName = "Day Shift Employee" };
+        db.Employees.Add(employee);
+        await db.SaveChangesAsync();
+
+        var controller = new AttendanceController(db);
+        SignInAsHr(controller);
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var result = await controller.Upsert(employee.Id, today,
+            new AttendanceUpsertRequest("Present", new TimeOnly(9, 0), new TimeOnly(7, 0), null),
+            CancellationToken.None);
+
+        Assert.IsType<BadRequestObjectResult>(result);
+        Assert.Empty(await db.AttendanceRecords.ToListAsync());
+    }
+
 }
