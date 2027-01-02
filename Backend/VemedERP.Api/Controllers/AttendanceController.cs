@@ -136,6 +136,10 @@ public sealed class AttendanceController(VemedDbContext db) : ControllerBase
             .Join(db.WorkShifts.AsNoTracking(), a => a.WorkShiftId, s => s.Id,
                 (a, s) => new { a.EmployeeId, a.EffectiveFrom, a.EffectiveTo, s.StartTime, s.EndTime, s.BreakMinutes, s.GraceMinutes })
             .ToListAsync(ct);
+        var approvedLeaves = await db.LeaveRequests.AsNoTracking()
+            .Where(x => x.Status == "Approved" && x.StartDate <= end && x.EndDate >= start)
+            .Select(x => new { x.EmployeeId, x.LeaveType, x.StartDate, x.EndDate })
+            .ToListAsync(ct);
 
         var result = employees.Select(employee =>
         {
@@ -164,9 +168,19 @@ public sealed class AttendanceController(VemedDbContext db) : ControllerBase
                 if (actualOut < scheduledOut) early++;
                 workedMinutes += Math.Max(0, actualOut - actualIn - shift.BreakMinutes);
             }
+            var employeeLeaves = approvedLeaves.Where(x => x.EmployeeId == employee.Id).ToList();
+            int ApprovedLeaveDays(string type) => employeeLeaves
+                .Where(x => x.LeaveType == type)
+                .Sum(x => Math.Max(0, Math.Min(end.DayNumber, x.EndDate.DayNumber) -
+                    Math.Max(start.DayNumber, x.StartDate.DayNumber) + 1));
             return new
             {
                 employee.Id, employee.EmployeeCode, employee.EmployeeName,
+                ApprovedPLCalendarDays = ApprovedLeaveDays("PL"),
+                ApprovedCLCalendarDays = ApprovedLeaveDays("CL"),
+                ApprovedSLCalendarDays = ApprovedLeaveDays("SL"),
+                ApprovedCOffCalendarDays = ApprovedLeaveDays("C-off"),
+                ApprovedLWPCalendarDays = ApprovedLeaveDays("LWP"),
                 Present = present, HalfDay = halfDay,
                 Absent = employeeRecords.Count(x => x.Status == "Absent"),
                 Leave = employeeRecords.Count(x => x.Status == "Leave"),
