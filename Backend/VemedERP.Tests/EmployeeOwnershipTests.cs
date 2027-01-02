@@ -515,4 +515,62 @@ public sealed class EmployeeOwnershipTests
         Assert.Equal(17, entry.PayableDays);
     }
 
+
+    [Fact]
+    public async Task PayrollGenerationAcceptsSalaryStructureStartingOnMidMonthJoiningDate()
+    {
+        await using var db = CreateDb();
+        var employee = new Employee
+        {
+            EmployeeCode = "P602", FullName = "Mid Month Structure Joiner",
+            JoiningDate = new DateOnly(2027, 1, 15)
+        };
+        db.Employees.Add(employee);
+        await db.SaveChangesAsync();
+        var controller = new PayrollController(db);
+        SignInAsHr(controller);
+        var structure = await controller.SetSalaryStructure(
+            new SalaryStructureRequest(employee.Id, new DateOnly(2027, 1, 15), null,
+                20000, 10000, 5000, 0), CancellationToken.None);
+        Assert.IsType<CreatedResult>(structure);
+
+        var result = await controller.Generate(2027, 1,
+            new GeneratePayrollRequest(
+                [new PayrollEmployeeInput(employee.Id, 17, 0, 0, 0, 0)],
+                AttendanceReviewed: true),
+            CancellationToken.None);
+
+        Assert.IsType<OkObjectResult>(result);
+        var entry = await db.PayrollEntries.SingleAsync();
+        Assert.Equal(17, entry.PayableDays);
+    }
+
+    [Fact]
+    public async Task PayrollGenerationRejectsSalaryStructureStartingAfterEmploymentPeriodBegins()
+    {
+        await using var db = CreateDb();
+        var employee = new Employee
+        {
+            EmployeeCode = "P603", FullName = "Late Salary Structure Joiner",
+            JoiningDate = new DateOnly(2027, 1, 15)
+        };
+        db.Employees.Add(employee);
+        await db.SaveChangesAsync();
+        var controller = new PayrollController(db);
+        SignInAsHr(controller);
+        var structure = await controller.SetSalaryStructure(
+            new SalaryStructureRequest(employee.Id, new DateOnly(2027, 1, 16), null,
+                20000, 10000, 5000, 0), CancellationToken.None);
+        Assert.IsType<CreatedResult>(structure);
+
+        var result = await controller.Generate(2027, 1,
+            new GeneratePayrollRequest(
+                [new PayrollEmployeeInput(employee.Id, 16, 0, 0, 0, 0)],
+                AttendanceReviewed: true),
+            CancellationToken.None);
+
+        Assert.IsType<BadRequestObjectResult>(result);
+        Assert.Empty(await db.PayrollEntries.ToListAsync());
+    }
+
 }
