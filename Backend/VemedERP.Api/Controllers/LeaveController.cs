@@ -48,7 +48,8 @@ public sealed class LeaveController(VemedDbContext db, UserManager<IdentityUser>
 
         var leaveType = request.LeaveType?.Trim();
         var reason = request.Reason?.Trim();
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        // Leave dates follow the company's India Standard Time business calendar (UTC+05:30).
+        var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(5).AddMinutes(30));
         if (string.IsNullOrWhiteSpace(leaveType) || !AllowedLeaveTypes.Contains(leaveType, StringComparer.Ordinal))
             return BadRequest(new { message = "Leave type must be PL, CL, SL, C-off or LWP." });
         if (request.StartDate < today || request.EndDate < request.StartDate)
