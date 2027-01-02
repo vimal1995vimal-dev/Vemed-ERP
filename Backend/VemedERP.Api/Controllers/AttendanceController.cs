@@ -218,10 +218,6 @@ public sealed class AttendanceController(VemedDbContext db) : ControllerBase
             .Join(db.WorkShifts.AsNoTracking(), a => a.WorkShiftId, s => s.Id,
                 (a, s) => new { a.EmployeeId, a.EffectiveFrom, a.EffectiveTo, s.StartTime, s.EndTime, s.BreakMinutes, s.GraceMinutes })
             .ToListAsync(ct);
-        var approvedLeaves = await db.LeaveRequests.AsNoTracking()
-            .Where(x => x.Status == "Approved" && x.StartDate <= end && x.EndDate >= start)
-            .Select(x => new { x.EmployeeId, x.LeaveType, x.StartDate, x.EndDate })
-            .ToListAsync(ct);
 
         using var workbook = new XLWorkbook();
         var sheet = workbook.Worksheets.Add("Monthly Attendance");
