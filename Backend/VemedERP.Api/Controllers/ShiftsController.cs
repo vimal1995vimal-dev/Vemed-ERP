@@ -117,7 +117,8 @@ public sealed class ShiftsController(VemedDbContext db) : ControllerBase
         var employeeId = await db.Employees.Where(x => x.UserId == userId && x.IsActive)
             .Select(x => (int?)x.Id).SingleOrDefaultAsync(ct);
         if (!employeeId.HasValue) return NotFound(new { message = "No active employee link found." });
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        // Employee shift dates follow the company's India Standard Time business calendar.
+        var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(5).AddMinutes(30));
         var items = await db.EmployeeShiftAssignments.AsNoTracking()
             .Where(x => x.EmployeeId == employeeId && x.EffectiveFrom <= today &&
                 (!x.EffectiveTo.HasValue || x.EffectiveTo.Value >= today))
