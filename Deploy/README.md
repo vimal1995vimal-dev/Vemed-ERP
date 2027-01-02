@@ -63,3 +63,14 @@ Use the documented `POST /api/auth/bootstrap-admin` flow over HTTPS with the one
 ## Pilot limitations
 
 Cloudflare Quick Tunnel URLs may change, the PC is a single point of failure, and there is no SLA. The app currently has no automated database backup scheduler, disaster recovery, monitoring/alerting or production secrets vault. This setup is not suitable as a permanent public production service.
+
+## Separate Cloudflare Pages frontend and Render API
+
+The Cloudflare Pages workflow builds the React frontend with `VITE_API_BASE_URL`. Set the GitHub Actions repository variable `VITE_API_BASE_URL` to the HTTPS Render API origin when it differs from the default `https://vemed-erp.onrender.com`. Do not put credentials or secrets in this frontend variable.
+
+The API uses credentialed CORS and reads allowed frontend origins from the server environment variable `Frontend__Origins` (comma-separated exact origins, with scheme and no trailing slash), or the single-origin `Frontend__Origin` setting. After the Cloudflare Pages project has been created, add its actual production origin (for example, the exact `https://<project>.pages.dev` origin shown by Cloudflare) to `Frontend__Origins` in the Render service environment. If a custom ERP frontend domain is later configured, include that exact HTTPS origin too. Do not guess the Pages hostname.
+
+The frontend uses cookie authentication and CSRF protection. Verify login, logout, and an authenticated API request from the real frontend origin after configuration. Cross-site cookie restrictions in browsers can affect a frontend on `pages.dev` calling an API on `onrender.com`; a same-site custom-domain arrangement or same-origin reverse proxy may be needed for reliable long-term browser sessions. Do not invite employees or enter production data until this has been tested.
+
+Changing Render environment variables requires a service restart/redeploy. Make this change only after confirming the exact Cloudflare origin and with explicit production-change approval.
+
