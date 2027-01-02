@@ -81,6 +81,14 @@ public sealed class PayrollController(VemedDbContext db) : ControllerBase
             if (input.PayableDays < 0 || input.PayableDays > calendarDays ||
                 new[] { input.PfDeduction, input.EsiDeduction, input.ProfessionalTax, input.TdsDeduction }.Any(x => x < 0))
                 return BadRequest(new { message = "Payable days or deductions are outside valid limits." });
+            var employee = employees.Single(x => x.Id == input.EmployeeId);
+            var firstEligibleDay = employee.JoiningDate.HasValue && employee.JoiningDate.Value > periodStart
+                ? employee.JoiningDate.Value : periodStart;
+            if (firstEligibleDay > periodEnd)
+                return BadRequest(new { message = $"Employee ID {input.EmployeeId} joins after this payroll period." });
+            var maximumEmploymentDays = periodEnd.DayNumber - firstEligibleDay.DayNumber + 1;
+            if (input.PayableDays > maximumEmploymentDays)
+                return BadRequest(new { message = $"Payable days exceed the employee's calendar days of employment in this period (maximum {maximumEmploymentDays}) for employee ID {input.EmployeeId}." });
             var structure = structures.SingleOrDefault(x => x.EmployeeId == input.EmployeeId);
             if (structure is null)
                 return BadRequest(new { message = $"No salary structure covers the full period for employee ID {input.EmployeeId}." });
