@@ -352,4 +352,63 @@ public sealed class EmployeeOwnershipTests
         Assert.Equal(2, await db.EmployeeShiftAssignments.CountAsync());
     }
 
+
+    [Fact]
+    public async Task PayrollGenerationRequiresAttendanceReviewBeforeCreatingDrafts()
+    {
+        await using var db = CreateDb();
+        var employee = new Employee { EmployeeCode = "P500", FullName = "Payroll Guard Employee" };
+        db.Employees.Add(employee);
+        await db.SaveChangesAsync();
+        var controller = new PayrollController(db);
+        SignInAsHr(controller);
+
+        var result = await controller.Generate(2026, 12,
+            new GeneratePayrollRequest(
+                [new PayrollEmployeeInput(employee.Id, 31, 0, 0, 0, 0)],
+                AttendanceReviewed: false),
+            CancellationToken.None);
+
+        Assert.IsType<BadRequestObjectResult>(result);
+        Assert.Empty(await db.PayrollEntries.ToListAsync());
+    }
+
+    [Fact]
+    public async Task PayrollAttendanceSummarySeparatesApprovedLeaveAndUnrecordedDays()
+    {
+        await using var db = CreateDb();
+        var employee = new Employee { EmployeeCode = "P501", FullName = "Payroll Summary Employee" };
+        db.Employees.Add(employee);
+        await db.SaveChangesAsync();
+        db.AttendanceRecords.Add(new AttendanceRecord
+        {
+            EmployeeId = employee.Id, AttendanceDate = new DateOnly(2026, 12, 1), Status = "Present"
+        });
+        db.LeaveRequests.AddRange(
+            new LeaveRequest
+            {
+                EmployeeId = employee.Id, LeaveType = "PL", StartDate = new DateOnly(2026, 11, 30),
+                EndDate = new DateOnly(2026, 12, 2), Reason = "Approved leave", Status = "Approved"
+            },
+            new LeaveRequest
+            {
+                EmployeeId = employee.Id, LeaveType = "CL", StartDate = new DateOnly(2026, 12, 3),
+                EndDate = new DateOnly(2026, 12, 3), Reason = "Pending leave", Status = "PendingHR"
+            });
+        await db.SaveChangesAsync();
+        var controller = new PayrollController(db);
+        SignInAsHr(controller);
+
+        var result = await controller.AttendanceSummary(2026, 12, CancellationToken.None);
+
+        var ok = Assert.IsType<OkObjectResult>(result);
+        var items = (System.Collections.IEnumerable)ok.Value!.GetType().GetProperty("items")!.GetValue(ok.Value)!;
+        var item = Assert.Single(items.Cast<object>());
+        var itemType = item.GetType();
+        Assert.Equal(2, itemType.GetProperty("ApprovedPLDays")!.GetValue(item));
+        Assert.Equal(0, itemType.GetProperty("ApprovedCLDays")!.GetValue(item));
+        Assert.Equal(1, itemType.GetProperty("RecordedDays")!.GetValue(item));
+        Assert.Equal(30, itemType.GetProperty("MissingDays")!.GetValue(item));
+    }
+
 }
