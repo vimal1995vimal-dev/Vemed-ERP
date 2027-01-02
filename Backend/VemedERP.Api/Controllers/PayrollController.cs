@@ -73,7 +73,7 @@ public sealed class PayrollController(VemedDbContext db) : ControllerBase
             return Conflict(new { message = "Payroll already exists for one or more employees in this period." });
 
         var structures = await db.SalaryStructures.Where(x => employeeIds.Contains(x.EmployeeId) &&
-            x.EffectiveFrom <= periodStart && (!x.EffectiveTo.HasValue || x.EffectiveTo.Value >= periodEnd))
+            x.EffectiveFrom <= periodEnd && (!x.EffectiveTo.HasValue || x.EffectiveTo.Value >= periodStart))
             .ToListAsync(ct);
         var entries = new List<PayrollEntry>();
         foreach (var input in request.Items)
@@ -89,9 +89,12 @@ public sealed class PayrollController(VemedDbContext db) : ControllerBase
             var maximumEmploymentDays = periodEnd.DayNumber - firstEligibleDay.DayNumber + 1;
             if (input.PayableDays > maximumEmploymentDays)
                 return BadRequest(new { message = $"Payable days exceed the employee's calendar days of employment in this period (maximum {maximumEmploymentDays}) for employee ID {input.EmployeeId}." });
-            var structure = structures.SingleOrDefault(x => x.EmployeeId == input.EmployeeId);
-            if (structure is null)
-                return BadRequest(new { message = $"No salary structure covers the full period for employee ID {input.EmployeeId}." });
+            var eligibleStructures = structures.Where(x => x.EmployeeId == input.EmployeeId &&
+                x.EffectiveFrom <= firstEligibleDay &&
+                (!x.EffectiveTo.HasValue || x.EffectiveTo.Value >= periodEnd)).ToList();
+            if (eligibleStructures.Count != 1)
+                return BadRequest(new { message = $"Exactly one salary structure must cover the employee's employment period through payroll period end for employee ID {input.EmployeeId}." });
+            var structure = eligibleStructures[0];
             var ratio = input.PayableDays / calendarDays;
             decimal Round(decimal value) => decimal.Round(value * ratio, 2, MidpointRounding.AwayFromZero);
             var basic = Round(structure.BasicMonthly);
