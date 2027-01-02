@@ -202,7 +202,7 @@ public sealed class AttendanceController(VemedDbContext db) : ControllerBase
     [Authorize(Roles = VemedRoles.HrManagementAdmin)]
     public async Task<IActionResult> ExportMonthlySummary(DateOnly? from, DateOnly? to, string? department, CancellationToken ct)
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = TodayIst();
         var start = from ?? new DateOnly(today.Year, today.Month, 1);
         var end = to ?? new DateOnly(today.Year, today.Month, DateTime.DaysInMonth(today.Year, today.Month));
         if (end < start || end.DayNumber - start.DayNumber > 30)
