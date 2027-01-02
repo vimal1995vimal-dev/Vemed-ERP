@@ -284,4 +284,72 @@ public sealed class EmployeeOwnershipTests
         Assert.Equal(0, itemType.GetProperty("ApprovedCLCalendarDays")!.GetValue(item));
     }
 
+
+    [Fact]
+    public async Task ShiftAssignmentRejectsOverlappingEffectiveDateRanges()
+    {
+        await using var db = CreateDb();
+        var employee = new Employee { EmployeeCode = "E400", FullName = "Shift Employee" };
+        var firstShift = new WorkShift
+        {
+            Name = "Morning", StartTime = new TimeOnly(7, 0), EndTime = new TimeOnly(15, 15),
+            BreakMinutes = 30, GraceMinutes = 5
+        };
+        var secondShift = new WorkShift
+        {
+            Name = "Evening", StartTime = new TimeOnly(15, 0), EndTime = new TimeOnly(23, 15),
+            BreakMinutes = 30, GraceMinutes = 5
+        };
+        db.Employees.Add(employee);
+        db.WorkShifts.AddRange(firstShift, secondShift);
+        await db.SaveChangesAsync();
+        var controller = new ShiftsController(db);
+        SignInAsHrForEmployeeTests(controller);
+
+        var first = await controller.Assign(
+            new AssignShiftRequest(employee.Id, firstShift.Id, new DateOnly(2027, 1, 1), new DateOnly(2027, 1, 10)),
+            CancellationToken.None);
+        Assert.IsType<CreatedResult>(first);
+
+        var overlapping = await controller.Assign(
+            new AssignShiftRequest(employee.Id, secondShift.Id, new DateOnly(2027, 1, 10), new DateOnly(2027, 1, 20)),
+            CancellationToken.None);
+
+        Assert.IsType<ConflictObjectResult>(overlapping);
+        Assert.Single(await db.EmployeeShiftAssignments.ToListAsync());
+    }
+
+    [Fact]
+    public async Task ShiftAssignmentAllowsAdjacentNonOverlappingDateRanges()
+    {
+        await using var db = CreateDb();
+        var employee = new Employee { EmployeeCode = "E401", FullName = "Shift Employee Two" };
+        var firstShift = new WorkShift
+        {
+            Name = "Day", StartTime = new TimeOnly(9, 0), EndTime = new TimeOnly(17, 30),
+            BreakMinutes = 30, GraceMinutes = 5
+        };
+        var secondShift = new WorkShift
+        {
+            Name = "Night", StartTime = new TimeOnly(23, 0), EndTime = new TimeOnly(7, 15),
+            BreakMinutes = 30, GraceMinutes = 5
+        };
+        db.Employees.Add(employee);
+        db.WorkShifts.AddRange(firstShift, secondShift);
+        await db.SaveChangesAsync();
+        var controller = new ShiftsController(db);
+        SignInAsHrForEmployeeTests(controller);
+
+        var first = await controller.Assign(
+            new AssignShiftRequest(employee.Id, firstShift.Id, new DateOnly(2027, 1, 1), new DateOnly(2027, 1, 10)),
+            CancellationToken.None);
+        var adjacent = await controller.Assign(
+            new AssignShiftRequest(employee.Id, secondShift.Id, new DateOnly(2027, 1, 11), null),
+            CancellationToken.None);
+
+        Assert.IsType<CreatedResult>(first);
+        Assert.IsType<CreatedResult>(adjacent);
+        Assert.Equal(2, await db.EmployeeShiftAssignments.CountAsync());
+    }
+
 }
