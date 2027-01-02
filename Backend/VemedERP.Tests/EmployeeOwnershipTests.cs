@@ -92,4 +92,75 @@ public sealed class EmployeeOwnershipTests
         Assert.Throws<System.Security.Cryptography.AuthenticationTagMismatchException>(() =>
             protector.Unprotect(Convert.ToBase64String(tampered), encrypted.Nonce, encrypted.AuthTag));
     }
+
+    private static void SignInAsHrForEmployeeTests(ControllerBase controller)
+    {
+        var identity = new ClaimsIdentity(
+            [new Claim(ClaimTypes.NameIdentifier, "hr-user"), new Claim(ClaimTypes.Role, "HR")],
+            "Test");
+        controller.ControllerContext = new ControllerContext
+        {
+            HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(identity) }
+        };
+    }
+
+    [Fact]
+    public async Task ReportingManagerAssignmentRejectsSelfReference()
+    {
+        await using var db = CreateDb();
+        var employee = new Employee { EmployeeCode = "E200", FullName = "Employee" };
+        db.Employees.Add(employee);
+        await db.SaveChangesAsync();
+        var controller = new EmployeesController(db);
+        SignInAsHrForEmployeeTests(controller);
+
+        var result = await controller.AssignReportingManager(employee.Id,
+            new ReportingManagerRequest(employee.Id), CancellationToken.None);
+
+        Assert.IsType<BadRequestObjectResult>(result);
+        Assert.Null((await db.Employees.SingleAsync()).ReportingManagerEmployeeId);
+    }
+
+    [Fact]
+    public async Task ReportingManagerAssignmentRejectsHierarchyCycle()
+    {
+        await using var db = CreateDb();
+        var first = new Employee { EmployeeCode = "E201", FullName = "First" };
+        var second = new Employee { EmployeeCode = "E202", FullName = "Second" };
+        db.Employees.AddRange(first, second);
+        await db.SaveChangesAsync();
+        var controller = new EmployeesController(db);
+        SignInAsHrForEmployeeTests(controller);
+
+        var initial = await controller.AssignReportingManager(first.Id,
+            new ReportingManagerRequest(second.Id), CancellationToken.None);
+        Assert.IsType<OkObjectResult>(initial);
+
+        var cycle = await controller.AssignReportingManager(second.Id,
+            new ReportingManagerRequest(first.Id), CancellationToken.None);
+
+        Assert.IsType<ConflictObjectResult>(cycle);
+        Assert.Null((await db.Employees.SingleAsync(x => x.Id == second.Id)).ReportingManagerEmployeeId);
+    }
+
+    [Fact]
+    public async Task ReportingManagerCanBeCleared()
+    {
+        await using var db = CreateDb();
+        var manager = new Employee { EmployeeCode = "E203", FullName = "Manager" };
+        var employee = new Employee { EmployeeCode = "E204", FullName = "Employee" };
+        db.Employees.AddRange(manager, employee);
+        await db.SaveChangesAsync();
+        employee.ReportingManagerEmployeeId = manager.Id;
+        await db.SaveChangesAsync();
+        var controller = new EmployeesController(db);
+        SignInAsHrForEmployeeTests(controller);
+
+        var result = await controller.AssignReportingManager(employee.Id,
+            new ReportingManagerRequest(null), CancellationToken.None);
+
+        Assert.IsType<OkObjectResult>(result);
+        Assert.Null((await db.Employees.SingleAsync(x => x.Id == employee.Id)).ReportingManagerEmployeeId);
+    }
+
 }
