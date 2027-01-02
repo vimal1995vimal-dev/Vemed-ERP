@@ -1,5 +1,6 @@
 using System.Net;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using VemedERP.Api.Data;
@@ -26,6 +27,9 @@ if (string.IsNullOrWhiteSpace(connectionString))
     throw new InvalidOperationException("ConnectionStrings:VemedDb must be configured for PostgreSQL.");
 
 builder.Services.AddDbContext<VemedDbContext>(options => options.UseNpgsql(connectionString));
+builder.Services.AddDataProtection()
+    .SetApplicationName("VemedERP")
+    .PersistKeysToDbContext<VemedDbContext>();
 
 builder.Services.AddIdentityCore<IdentityUser>(options =>
 {
