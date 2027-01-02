@@ -16,6 +16,7 @@ namespace VemedERP.Api.Controllers;
 public sealed class AttendanceController(VemedDbContext db) : ControllerBase
 {
     private static readonly string[] AllowedStatuses = ["Present", "Absent", "HalfDay", "Leave", "Holiday", "WeeklyOff"];
+    private static DateOnly TodayIst() => DateOnly.FromDateTime(DateTime.UtcNow.AddHours(5).AddMinutes(30));
 
     [HttpGet("mine")]
     [Authorize(Roles = VemedRoles.Employee)]
@@ -26,8 +27,9 @@ public sealed class AttendanceController(VemedDbContext db) : ControllerBase
             .SingleOrDefaultAsync(x => x.UserId == userId && x.IsActive, ct);
         if (employee is null)
             return NotFound(new { message = "No active Employee Master record is linked to this account." });
-        var start = from ?? DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-30));
-        var end = to ?? DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = TodayIst();
+        var start = from ?? today.AddDays(-30);
+        var end = to ?? today;
         if (end < start || end.DayNumber - start.DayNumber > 366)
             return BadRequest(new { message = "Date range must be valid and no longer than 367 calendar days." });
 
@@ -46,7 +48,7 @@ public sealed class AttendanceController(VemedDbContext db) : ControllerBase
     {
         if (page < 1 || pageSize is < 1 or > 200)
             return BadRequest(new { message = "Page must be positive and pageSize must be 1–200." });
-        var day = date ?? DateOnly.FromDateTime(DateTime.UtcNow);
+        var day = date ?? TodayIst();
         var query = db.AttendanceRecords.AsNoTracking().Where(x => x.AttendanceDate == day);
         var total = await query.CountAsync(ct);
         var items = await query.Join(db.Employees.AsNoTracking(), a => a.EmployeeId, e => e.Id,
@@ -116,7 +118,7 @@ public sealed class AttendanceController(VemedDbContext db) : ControllerBase
     [Authorize(Roles = VemedRoles.HrManagementAdmin)]
     public async Task<IActionResult> MonthlySummary(DateOnly? from, DateOnly? to, string? department, CancellationToken ct)
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = TodayIst();
         var start = from ?? new DateOnly(today.Year, today.Month, 1);
         var end = to ?? new DateOnly(today.Year, today.Month, DateTime.DaysInMonth(today.Year, today.Month));
         if (end < start || end.DayNumber - start.DayNumber > 30)
@@ -270,7 +272,7 @@ public sealed class AttendanceController(VemedDbContext db) : ControllerBase
         var status = request.Status?.Trim();
         if (string.IsNullOrWhiteSpace(status) || !AllowedStatuses.Contains(status, StringComparer.Ordinal))
             return BadRequest(new { message = "Invalid attendance status." });
-        if (date > DateOnly.FromDateTime(DateTime.UtcNow))
+        if (date > TodayIst())
             return BadRequest(new { message = "Future attendance cannot be recorded." });
         if (request.Note is { Length: > 500 })
             return BadRequest(new { message = "Note must be 500 characters or fewer." });
