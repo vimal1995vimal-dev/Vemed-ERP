@@ -411,4 +411,49 @@ public sealed class EmployeeOwnershipTests
         Assert.Equal(30, itemType.GetProperty("MissingDays")!.GetValue(item));
     }
 
+
+    [Fact]
+    public async Task SalaryStructureRejectsInclusiveOverlapAndAllowsAdjacentDates()
+    {
+        await using var db = CreateDb();
+        var employee = new Employee { EmployeeCode = "S500", FullName = "Salary Structure Employee" };
+        db.Employees.Add(employee);
+        await db.SaveChangesAsync();
+        var controller = new PayrollController(db);
+        SignInAsHr(controller);
+
+        var first = await controller.SetSalaryStructure(
+            new SalaryStructureRequest(employee.Id, new DateOnly(2027, 1, 1), new DateOnly(2027, 1, 15),
+                20000, 10000, 5000, 0), CancellationToken.None);
+        var overlapping = await controller.SetSalaryStructure(
+            new SalaryStructureRequest(employee.Id, new DateOnly(2027, 1, 15), new DateOnly(2027, 1, 31),
+                22000, 11000, 5000, 0), CancellationToken.None);
+        var adjacent = await controller.SetSalaryStructure(
+            new SalaryStructureRequest(employee.Id, new DateOnly(2027, 1, 16), new DateOnly(2027, 1, 31),
+                22000, 11000, 5000, 0), CancellationToken.None);
+
+        Assert.IsType<CreatedResult>(first);
+        Assert.IsType<ConflictObjectResult>(overlapping);
+        Assert.IsType<CreatedResult>(adjacent);
+        Assert.Equal(2, await db.SalaryStructures.CountAsync());
+    }
+
+    [Fact]
+    public async Task SalaryStructureRejectsFixedDeductionsAboveFixedEarnings()
+    {
+        await using var db = CreateDb();
+        var employee = new Employee { EmployeeCode = "S501", FullName = "Salary Validation Employee" };
+        db.Employees.Add(employee);
+        await db.SaveChangesAsync();
+        var controller = new PayrollController(db);
+        SignInAsHr(controller);
+
+        var result = await controller.SetSalaryStructure(
+            new SalaryStructureRequest(employee.Id, new DateOnly(2027, 1, 1), null,
+                10000, 2000, 1000, 13001), CancellationToken.None);
+
+        Assert.IsType<BadRequestObjectResult>(result);
+        Assert.Empty(await db.SalaryStructures.ToListAsync());
+    }
+
 }
