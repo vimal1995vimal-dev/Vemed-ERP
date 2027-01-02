@@ -9,6 +9,7 @@ namespace VemedERP.Api.Data;
 public sealed class VemedDbContext(DbContextOptions<VemedDbContext> options)
     : IdentityDbContext<IdentityUser, IdentityRole, string>(options), IDataProtectionKeyContext
 {
+    // ASP.NET Core Data Protection keys are stored in PostgreSQL to survive Render restarts.
     public DbSet<DataProtectionKey> DataProtectionKeys { get; set; } = null!;
     public DbSet<Employee> Employees => Set<Employee>();
     public DbSet<LeaveRequest> LeaveRequests => Set<LeaveRequest>();
