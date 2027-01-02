@@ -284,7 +284,10 @@ public sealed class AttendanceController(VemedDbContext db) : ControllerBase
 
         var employee = await db.Employees.SingleOrDefaultAsync(x => x.Id == employeeId, ct);
         if (employee is null) return NotFound(new { message = "Employee not found." });
-        if (request.InTime.HasValue && request.OutTime.HasValue && request.OutTime <= request.InTime)
+        if (request.InTime.HasValue && request.OutTime.HasValue && request.OutTime == request.InTime)
+            return BadRequest(new { message = "In time and out time cannot be equal." });
+
+        if (request.InTime.HasValue && request.OutTime.HasValue && request.OutTime < request.InTime)
         {
             var overnightShiftAssigned = await db.EmployeeShiftAssignments
                 .Join(db.WorkShifts, assignment => assignment.WorkShiftId, shift => shift.Id,
@@ -292,7 +295,7 @@ public sealed class AttendanceController(VemedDbContext db) : ControllerBase
                 .AnyAsync(x => x.assignment.EmployeeId == employeeId &&
                     x.assignment.EffectiveFrom <= date &&
                     (!x.assignment.EffectiveTo.HasValue || x.assignment.EffectiveTo.Value >= date) &&
-                    x.shift.EndTime <= x.shift.StartTime, ct);
+                    x.shift.EndTime < x.shift.StartTime, ct);
             if (!overnightShiftAssigned)
                 return BadRequest(new { message = "Out time must be later than in time unless the employee has an overnight shift assigned." });
         }

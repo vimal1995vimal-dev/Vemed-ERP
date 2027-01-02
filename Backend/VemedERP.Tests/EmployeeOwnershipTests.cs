@@ -573,4 +573,34 @@ public sealed class EmployeeOwnershipTests
         Assert.Empty(await db.PayrollEntries.ToListAsync());
     }
 
+    [Fact]
+    public async Task AttendanceUpsertRejectsEqualInAndOutTimesForOvernightShift()
+    {
+        await using var db = CreateDb();
+        var employee = new Employee { EmployeeCode = "E102", FullName = "Night Shift Employee Equal Times" };
+        var shift = new WorkShift
+        {
+            Name = "Night E", StartTime = new TimeOnly(19, 0), EndTime = new TimeOnly(7, 0),
+            BreakMinutes = 30, GraceMinutes = 5
+        };
+        db.Employees.Add(employee);
+        db.WorkShifts.Add(shift);
+        await db.SaveChangesAsync();
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        db.EmployeeShiftAssignments.Add(new EmployeeShiftAssignment
+        {
+            EmployeeId = employee.Id, WorkShiftId = shift.Id, EffectiveFrom = today
+        });
+        await db.SaveChangesAsync();
+
+        var controller = new AttendanceController(db);
+        SignInAsHr(controller);
+        var result = await controller.Upsert(employee.Id, today,
+            new AttendanceUpsertRequest("Present", new TimeOnly(19, 0), new TimeOnly(19, 0), null),
+            CancellationToken.None);
+
+        Assert.IsType<BadRequestObjectResult>(result);
+        Assert.Empty(await db.AttendanceRecords.ToListAsync());
+    }
+
 }
