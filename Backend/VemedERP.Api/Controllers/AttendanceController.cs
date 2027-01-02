@@ -184,7 +184,7 @@ public sealed class AttendanceController(VemedDbContext db) : ControllerBase
                 ApprovedLWPCalendarDays = ApprovedLeaveDays("LWP"),
                 Present = present, HalfDay = halfDay,
                 Absent = employeeRecords.Count(x => x.Status == "Absent"),
-                MissingRecords = Math.Max(0, calendarDays - employeeRecords.Count),
+                UnrecordedCalendarDays = Math.Max(0, calendarDays - employeeRecords.Count),
                 Leave = employeeRecords.Count(x => x.Status == "Leave"),
                 Holiday = employeeRecords.Count(x => x.Status == "Holiday"),
                 WeeklyOff = employeeRecords.Count(x => x.Status == "WeeklyOff"),
@@ -221,7 +221,7 @@ public sealed class AttendanceController(VemedDbContext db) : ControllerBase
 
         using var workbook = new XLWorkbook();
         var sheet = workbook.Worksheets.Add("Monthly Attendance");
-        var headers = new[] { "Employee Code", "Employee Name", "Department", "Present", "Half Day", "Absent", "Leave", "Holiday", "Weekly Off", "Late Coming", "Early Leaving", "Net Working Hours", "Recorded Days", "Missing Records" };
+        var headers = new[] { "Employee Code", "Employee Name", "Department", "Present", "Half Day", "Absent", "Leave", "Holiday", "Weekly Off", "Late Coming", "Early Leaving", "Net Working Hours", "Recorded Days", "Unrecorded Calendar Days" };
         for (var i = 0; i < headers.Length; i++) sheet.Cell(1, i + 1).Value = headers[i];
         var row = 2;
         foreach (var employee in employees)
